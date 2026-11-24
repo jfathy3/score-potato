@@ -779,7 +779,16 @@
                             }
                         }
                     }
-                    gameEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    // Scroll cleanly to the top of the game card right below the sticky header
+                    const headerOffset = 80;
+                    const elementPosition = gameEl.getBoundingClientRect().top;
+                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+
                     gameEl.classList.add('ring-2', 'ring-indigo-500');
                     setTimeout(() => gameEl.classList.remove('ring-2', 'ring-indigo-500'), 2000);
                 }
