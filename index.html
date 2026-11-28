@@ -186,59 +186,51 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Top 10 Performers -->
-                    <div class="bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-800">
-                            <h4 class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5">
-                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Top 10 Game Scores
-                            </h4>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="text-[10px] uppercase text-slate-500 bg-slate-100 dark:bg-slate-900/80">
-                                    <tr>
-                                        <th class="py-2 px-2">#</th>
-                                        <th class="py-2 px-2">Player</th>
-                                        <th class="py-2 px-2 text-center">Team</th>
-                                        <th class="py-2 px-2 text-right">PTS</th>
-                                        <th class="py-2 px-2 text-right">REB</th>
-                                        <th class="py-2 px-2 text-right">AST</th>
-                                        <th class="py-2 px-2 text-right font-bold text-emerald-600 dark:text-emerald-400">GmSc</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="top-performers-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/40 text-slate-700 dark:text-slate-300">
-                                    <!-- Populated dynamically -->
-                                </tbody>
-                            </table>
+                <!-- Single Full-Width Toggleable Leaderboard Card -->
+                <div class="bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+                        <h4 id="leaderboard-table-heading" class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Top 10 Game Scores
+                        </h4>
+
+                        <!-- Toggle Switch: Top vs Bottom Performers -->
+                        <div class="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+                            <button type="button" id="btn-leaderboard-top" onclick="setLeaderboardMode('top')" class="px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                                <span>Top 10 Performers</span>
+                            </button>
+                            <button type="button" id="btn-leaderboard-bottom" onclick="setLeaderboardMode('bottom')" class="px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                                <i data-lucide="trending-down" class="w-3.5 h-3.5"></i>
+                                <span>Bottom 10 (15+ MIN)</span>
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Bottom 10 Performers -->
-                    <div class="bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-800">
-                            <h4 class="text-xs font-bold tracking-wider text-rose-600 dark:text-rose-400 uppercase flex items-center gap-1.5">
-                                <i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Bottom 10 Game Scores
-                            </h4>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="text-[10px] uppercase text-slate-500 bg-slate-100 dark:bg-slate-900/80">
-                                    <tr>
-                                        <th class="py-2 px-2">#</th>
-                                        <th class="py-2 px-2">Player</th>
-                                        <th class="py-2 px-2 text-center">Team</th>
-                                        <th class="py-2 px-2 text-right">PTS</th>
-                                        <th class="py-2 px-2 text-right">REB</th>
-                                        <th class="py-2 px-2 text-right">AST</th>
-                                        <th class="py-2 px-2 text-right font-bold text-rose-600 dark:text-rose-400">GmSc</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="bottom-performers-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/40 text-slate-700 dark:text-slate-300">
-                                    <!-- Populated dynamically -->
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs whitespace-nowrap">
+                            <thead class="text-[10px] uppercase text-slate-500 bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+                                <tr>
+                                    <th class="py-2.5 px-2.5">#</th>
+                                    <th class="py-2.5 px-3">Player</th>
+                                    <th class="py-2.5 px-2 text-center">Team</th>
+                                    <th class="py-2.5 px-2 text-center">MIN</th>
+                                    <th class="py-2.5 px-2 text-right">PTS</th>
+                                    <th class="py-2.5 px-2 text-right">REB</th>
+                                    <th class="py-2.5 px-2 text-right">AST</th>
+                                    <th class="py-2.5 px-2 text-right">STL</th>
+                                    <th class="py-2.5 px-2 text-right">BLK</th>
+                                    <th class="py-2.5 px-2 text-right">FG</th>
+                                    <th class="py-2.5 px-2 text-right">3PT</th>
+                                    <th class="py-2.5 px-2 text-right">FT</th>
+                                    <th class="py-2.5 px-2 text-right">TO</th>
+                                    <th class="py-2.5 px-2 text-right">+/-</th>
+                                    <th id="leaderboard-gmsc-th" class="py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">GmSc</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/40 font-mono text-slate-700 dark:text-slate-300">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -328,6 +320,7 @@
             games: [],
             expandedGames: new Set(),
             isLeaderboardExpanded: false,
+            leaderboardMode: 'top',
             loading: false
         };
 
@@ -510,6 +503,11 @@
                 content.classList.add('hidden');
                 chevron.classList.remove('rotate-180');
             }
+        }
+
+        function setLeaderboardMode(mode) {
+            state.leaderboardMode = mode;
+            renderTopPerformers();
         }
 
         function closeStandingsModal() {
@@ -810,70 +808,87 @@
                 }
             });
 
-            const topTbody = document.getElementById('top-performers-tbody');
-            const bottomTbody = document.getElementById('bottom-performers-tbody');
+            const tbody = document.getElementById('leaderboard-tbody');
+            const headingEl = document.getElementById('leaderboard-table-heading');
+            const gmscTh = document.getElementById('leaderboard-gmsc-th');
+            const btnTop = document.getElementById('btn-leaderboard-top');
+            const btnBottom = document.getElementById('btn-leaderboard-bottom');
+
+            const isTop = state.leaderboardMode === 'top';
+
+            // Update toggle button styles and heading
+            if (isTop) {
+                btnTop.className = 'px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm';
+                btnBottom.className = 'px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+                headingEl.className = 'text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5';
+                headingEl.innerHTML = `<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Top 10 Game Scores`;
+                gmscTh.className = 'py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400';
+            } else {
+                btnBottom.className = 'px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm';
+                btnTop.className = 'px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+                headingEl.className = 'text-xs font-bold tracking-wider text-rose-600 dark:text-rose-400 uppercase flex items-center gap-1.5';
+                headingEl.innerHTML = `<i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Bottom 10 Game Scores (15+ MIN)`;
+                gmscTh.className = 'py-2.5 px-3 text-right font-bold text-rose-600 dark:text-rose-400';
+            }
 
             if (allPlayers.length === 0) {
-                const emptyRow = `
+                tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-400 dark:text-slate-500">
+                        <td colspan="15" class="py-8 text-center font-sans text-slate-400 dark:text-slate-500">
                             <i data-lucide="clock" class="w-5 h-5 mx-auto mb-1 opacity-60"></i>
                             <span>No active box score stats for this date yet.</span>
                         </td>
                     </tr>
                 `;
-                topTbody.innerHTML = emptyRow;
-                bottomTbody.innerHTML = emptyRow;
                 lucide.createIcons();
                 return;
             }
 
-            allPlayers.sort((a, b) => b.gmSc - a.gmSc);
+            let list = [];
+            if (isTop) {
+                list = [...allPlayers].sort((a, b) => b.gmSc - a.gmSc).slice(0, 10);
+            } else {
+                list = allPlayers.filter(p => (p.min || 0) >= 15).sort((a, b) => a.gmSc - b.gmSc).slice(0, 10);
+            }
 
-            const top10 = allPlayers.slice(0, 10);
-            topTbody.innerHTML = top10.map((p, i) => `
-                <tr onclick="scrollToGame('${p.gameId}', '${p.name.replace(/'/g, "\\'")}')" class="${i % 2 === 0 ? 'bg-slate-50 dark:bg-slate-900/40' : 'bg-white dark:bg-slate-950/40'} hover:bg-indigo-500/10 cursor-pointer transition">
-                    <td class="py-1.5 px-2 font-mono text-slate-500 dark:text-slate-400 font-semibold">${i + 1}</td>
-                    <td class="py-1.5 px-2 font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        ${getTeamLogoHtml(p.team, "w-3.5 h-3.5")}
-                        ${p.name}
-                    </td>
-                    <td class="py-1.5 px-2 text-center text-slate-600 dark:text-slate-400 font-mono font-semibold">${p.team}</td>
-                    <td class="py-1.5 px-2 text-right font-black text-slate-900 dark:text-slate-100">${p.pts}</td>
-                    <td class="py-1.5 px-2 text-right text-slate-700 dark:text-slate-300 font-medium">${p.reb}</td>
-                    <td class="py-1.5 px-2 text-right text-slate-700 dark:text-slate-300 font-medium">${p.ast}</td>
-                    <td class="py-1.5 px-2 text-right font-black text-emerald-600 dark:text-emerald-400 font-mono">${p.gmSc}</td>
-                </tr>
-            `).join('');
-
-            const eligibleBottom = allPlayers.filter(p => (p.min || 0) >= 15);
-            eligibleBottom.sort((a, b) => a.gmSc - b.gmSc);
-
-            const bottom10 = eligibleBottom.slice(0, 10);
-            if (bottom10.length === 0) {
-                bottomTbody.innerHTML = `
+            if (list.length === 0) {
+                tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="py-6 text-center text-slate-400 dark:text-slate-500">
+                        <td colspan="15" class="py-6 text-center font-sans text-slate-400 dark:text-slate-500">
                             No players with 15+ minutes played yet.
                         </td>
                     </tr>
                 `;
-            } else {
-                bottomTbody.innerHTML = bottom10.map((p, i) => `
-                    <tr onclick="scrollToGame('${p.gameId}', '${p.name.replace(/'/g, "\\'")}')" class="${i % 2 === 0 ? 'bg-slate-50 dark:bg-slate-900/40' : 'bg-white dark:bg-slate-950/40'} hover:bg-rose-500/10 cursor-pointer transition">
-                        <td class="py-1.5 px-2 font-mono text-slate-500 dark:text-slate-400 font-semibold">${i + 1}</td>
-                        <td class="py-1.5 px-2 font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            ${getTeamLogoHtml(p.team, "w-3.5 h-3.5")}
-                            ${p.name}
-                        </td>
-                        <td class="py-1.5 px-2 text-center text-slate-600 dark:text-slate-400 font-mono font-semibold">${p.team}</td>
-                        <td class="py-1.5 px-2 text-right font-black text-slate-900 dark:text-slate-100">${p.pts}</td>
-                        <td class="py-1.5 px-2 text-right text-slate-700 dark:text-slate-300 font-medium">${p.reb}</td>
-                        <td class="py-1.5 px-2 text-right text-slate-700 dark:text-slate-300 font-medium">${p.ast}</td>
-                        <td class="py-1.5 px-2 text-right font-black text-rose-600 dark:text-rose-400 font-mono">${p.gmSc}</td>
-                    </tr>
-                `).join('');
+                lucide.createIcons();
+                return;
             }
+
+            tbody.innerHTML = list.map((p, i) => `
+                <tr onclick="scrollToGame('${p.gameId}', '${p.name.replace(/'/g, "\\'")}')" class="${i % 2 === 0 ? 'bg-slate-50 dark:bg-slate-900/40' : 'bg-white dark:bg-slate-950/40'} ${isTop ? 'hover:bg-indigo-500/10' : 'hover:bg-rose-500/10'} cursor-pointer transition">
+                    <td class="py-2 px-2.5 text-slate-500 dark:text-slate-400 font-semibold">${i + 1}</td>
+                    <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        ${getTeamLogoHtml(p.team, "w-4 h-4 flex-shrink-0")}
+                        <span>${p.name}</span>
+                    </td>
+                    <td class="py-2 px-2 text-center text-slate-600 dark:text-slate-400 font-semibold">${p.team}</td>
+                    <td class="py-2 px-2 text-center text-slate-600 dark:text-slate-400">${p.min}'</td>
+                    <td class="py-2 px-2 text-right font-black text-slate-950 dark:text-white">${p.pts}</td>
+                    <td class="py-2 px-2 text-right font-medium text-slate-800 dark:text-slate-200">${p.reb}</td>
+                    <td class="py-2 px-2 text-right font-medium text-slate-800 dark:text-slate-200">${p.ast}</td>
+                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.stl}</td>
+                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.blk}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fgm}-${p.fga}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.tpm}-${p.tpa}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ftm}-${p.fta}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.tov}</td>
+                    <td class="py-2 px-2 text-right font-bold ${p.plusMinus > 0 ? 'text-emerald-600 dark:text-emerald-400' : p.plusMinus < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}">
+                        ${p.plusMinus > 0 ? '+' : ''}${p.plusMinus}
+                    </td>
+                    <td class="py-2 px-3 text-right font-black ${isTop ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${p.gmSc}</td>
+                </tr>
+            `).join('');
+
+            lucide.createIcons();
         }
 
         function closePlayerModal() {
