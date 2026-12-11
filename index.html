@@ -1,488 +1,982 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b64b28f149554bf5931d0300b6c98fa0"}'></script><!-- End Cloudflare Web Analytics -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ScorePotato</title>
-    <!-- Favicon Links for Browser Tab -->
-    <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="logo.png">
-    <link rel="shortcut icon" href="logo.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
-    <!-- Tailwind CSS CDN -->
+    <title>ScorePotato — NBA Box Scores, The Lazy Way</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    colors: {
-                        slate: {
-                            850: '#151f32',
-                            900: '#0f172a',
-                            950: '#090d16',
-                        }
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
                     }
                 }
             }
         }
     </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Cloudflare Web Analytics -->
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b64b28f149554bf5931d0300b6c98fa0"}'></script>
+    <!-- End Cloudflare Web Analytics -->
     <style>
-        /* Custom scrollbar styling */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom sleek scrollbar */
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
             background: transparent;
         }
         ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
         }
-        .dark ::-webkit-scrollbar-thumb {
-            background: #334155;
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
         }
     </style>
 </head>
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
-    <!-- Top Navigation / Header -->
-    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex flex-wrap items-center justify-between gap-3">
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
             
-            <!-- Brand & Subtitle -->
+            <!-- Brand Logo & Tagline -->
             <div class="flex items-center gap-2.5">
-                <img src="logo.png" alt="ScorePotato Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-800 shadow-md shadow-orange-500/10 flex-shrink-0" onerror="this.onerror=null; this.parentNode.innerHTML='<div class=\'w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-indigo-600 flex items-center justify-center text-white font-black text-xs\'>SP</div>';" />
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-base shadow-sm">
+                    🥔
+                </div>
                 <div>
-                    <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 leading-tight">
-                        ScorePotato
-                    </h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 hidden sm:block">NBA Box Scores, The Lazy Way</p>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+                            Score<span class="text-amber-500">Potato</span>
+                        </h1>
+                        <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold">NBA</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">NBA Box Scores, The Lazy Way</p>
                 </div>
             </div>
 
-            <!-- Date Controls & Controls Header -->
-            <div class="flex items-center gap-1.5 sm:gap-3 ml-auto sm:ml-0">
-                
+            <!-- Date Navigation Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/70 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-center">
+                <button id="btn-prev-day" title="Previous Day" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <div class="relative flex items-center">
+                    <input type="date" id="date-picker" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 px-2 py-1 rounded-lg focus:outline-none cursor-pointer font-mono">
+                </div>
+                <button id="btn-next-day" title="Next Day" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-today" title="Jump to Today" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white dark:bg-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 shadow-sm transition">
+                    Today
+                </button>
+            </div>
+
+            <!-- Right Controls: Fav Team, Avoid Spoilers, Standings, Theme -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 order-2 sm:order-3">
+                <!-- Favorite Team Selector -->
+                <div class="relative flex items-center">
+                    <i data-lucide="star" id="icon-fav-team" class="w-3.5 h-3.5 text-amber-500 absolute left-2.5 pointer-events-none"></i>
+                    <select id="select-favorite-team" title="Pin Favorite Team to Top" class="pl-7 pr-6 py-1.5 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-300 text-[11px] sm:text-xs font-semibold rounded-lg border border-amber-200/80 dark:border-amber-800/60 focus:outline-none cursor-pointer appearance-none transition">
+                        <option value="">Fav Team</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-amber-600 dark:text-amber-400 absolute right-2 pointer-events-none"></i>
+                </div>
+
+                <!-- Avoid Spoilers Team Selector -->
+                <div class="relative flex items-center">
+                    <i data-lucide="eye-off" id="icon-spoiler-team" class="w-3.5 h-3.5 text-rose-500 absolute left-2.5 pointer-events-none"></i>
+                    <select id="select-spoiler-team" title="Hide Scores & Stats for a Team" class="pl-7 pr-6 py-1.5 bg-rose-50/80 dark:bg-rose-950/30 hover:bg-rose-100/80 dark:hover:bg-rose-900/40 text-rose-900 dark:text-rose-300 text-[11px] sm:text-xs font-semibold rounded-lg border border-rose-200/80 dark:border-rose-800/60 focus:outline-none cursor-pointer appearance-none transition">
+                        <option value="">No Spoilers</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-rose-600 dark:text-rose-400 absolute right-2 pointer-events-none"></i>
+                </div>
+
                 <!-- Standings Modal Trigger Button -->
                 <button id="btn-open-standings" title="View NBA Standings" class="px-2.5 sm:px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] sm:text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800/70 transition flex items-center gap-1.5">
-                    <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
                     <span>Standings</span>
                 </button>
 
-                <!-- Theme Toggle Button -->
-                <button id="btn-theme-toggle" title="Toggle Light/Dark Mode" class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition border border-slate-300 dark:border-slate-700">
-                    <i id="icon-theme-sun" data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-                    <i id="icon-theme-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
-                </button>
-
-                <!-- Quick Date Navigation -->
-                <div class="flex items-center bg-slate-200 dark:bg-slate-800 p-0.5 sm:p-1 rounded-lg border border-slate-300 dark:border-slate-700">
-                    <button id="btn-prev-day" title="Previous Day" class="p-1 sm:p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-md hover:bg-slate-300 dark:hover:bg-slate-700 transition">
-                        <i data-lucide="chevron-left" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    </button>
-                    
-                    <!-- Custom Date Input -->
-                    <input type="date" id="date-picker" class="bg-transparent text-slate-800 dark:text-slate-200 text-[11px] sm:text-xs font-semibold px-1 sm:px-2 py-1 focus:outline-none cursor-pointer">
-
-                    <button id="btn-next-day" title="Next Day" class="p-1 sm:p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-md hover:bg-slate-300 dark:hover:bg-slate-700 transition">
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    </button>
-
-                    <!-- Today Quick-Jump Button -->
-                    <button id="btn-today" title="Jump to Today" class="ml-0.5 px-2 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-md border border-slate-300/80 dark:border-slate-700 transition">
-                        Today
-                    </button>
-                </div>
-
-                <!-- Expand/Collapse All Toggle -->
-                <button id="btn-toggle-all-games" class="px-2.5 sm:px-3 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5">
-                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-                    <span id="lbl-toggle-all" class="hidden md:inline">Expand All</span>
+                <!-- Theme Toggle -->
+                <button id="btn-theme-toggle" title="Toggle Light/Dark Mode" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                    <i data-lucide="sun" id="icon-sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" id="icon-moon" class="w-4 h-4 block dark:hidden"></i>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-6">
 
-        <!-- Banner / Slate Quick-Jump Ribbon -->
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-md">
-            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-3">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="calendar" class="w-5 h-5 text-indigo-500"></i>
-                    <h2 class="text-base font-semibold text-slate-900 dark:text-white" id="slate-header-title">NBA Slate — ...</h2>
-                    <span id="slate-game-count" class="text-xs font-normal text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">0 Games</span>
-                </div>
+        <!-- Top NBA Slate Mini-Scoreboard Grid -->
+        <section id="mini-scoreboard-section" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-500"></i>
+                    <span>NBA Slate</span>
+                </h2>
+                <span id="slate-game-count" class="text-[11px] font-mono text-slate-400"></span>
             </div>
-
-            <!-- Horizontal Mini Scoreboard Strip -->
-            <div id="mini-scoreboard-strip" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
-                <!-- Mini Scoreboard Chips injected via JS -->
-            </div>
+            <div id="mini-scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
         </section>
 
-        <!-- Leaders & Laggards Collapsible Section -->
-        <section id="leaderboard-section" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-md overflow-hidden transition-all">
-            <button id="btn-toggle-leaderboard" class="w-full px-5 py-4 flex items-center justify-between bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 transition border-b border-slate-200 dark:border-slate-800/60 text-left">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-                        <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+        <!-- Slate Leaders & Laggards Collapsible Widget -->
+        <section id="leaderboard-section" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <button id="btn-toggle-leaderboard" class="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition text-left">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                        <i data-lucide="flame" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                            Slate Leaders & Laggards
-                            <span class="text-xs text-slate-500 dark:text-slate-400 font-normal">(Click to toggle)</span>
-                        </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Top 10 Best and Bottom 10 Worst performances across all daily box scores</p>
+                        <h2 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Slate Leaders & Laggards</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Ranked by Hollinger Game Score (GmSc) across tonight's games</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 text-slate-400">
-                    <i id="icon-leaderboard-chevron" data-lucide="chevron-down" class="w-5 h-5 transition-transform duration-200"></i>
+                <div class="flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    <span id="leaderboard-toggle-label">Show</span>
+                    <i data-lucide="chevron-down" id="leaderboard-chevron" class="w-4 h-4 transition-transform duration-200"></i>
                 </div>
             </button>
 
-            <!-- Leaderboard Content Body -->
-            <div id="leaderboard-content" class="hidden p-4 sm:p-6 space-y-6 bg-slate-50 dark:bg-slate-900/50">
-                
-                <!-- Formula & Criteria Explanation Card -->
-                <div class="bg-indigo-50/70 dark:bg-slate-950/80 border border-indigo-100 dark:border-slate-800 rounded-xl p-3.5 text-xs text-slate-600 dark:text-slate-400">
-                    <div class="flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-300 mb-1">
-                        <i data-lucide="calculator" class="w-4 h-4 text-indigo-500"></i>
-                        <span>GameScore (GmSc) Tiers & Performance Levels</span>
+            <div id="leaderboard-content" class="hidden border-t border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <!-- Mode Switcher Pills -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70">
+                        <button id="btn-mode-top" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                            <span>Top 10 Performers</span>
+                        </button>
+                        <button id="btn-mode-bottom" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                            <i data-lucide="trending-down" class="w-3.5 h-3.5"></i>
+                            <span>Bottom 10 (15+ MIN)</span>
+                        </button>
                     </div>
-                    <p class="mb-2.5 leading-relaxed">
-                        <strong class="text-slate-800 dark:text-slate-200">Formula:</strong> <code class="font-mono bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400">PTS + 0.4×FGM - 0.7×FGA - 0.4×(FTA - FTM) + 0.7×OREB + 0.3×DREB + STL + 0.7×AST + 0.7×BLK - 0.4×PF - TOV</code>
-                    </p>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-[11px] font-medium">
-                        <div class="p-1.5 rounded bg-emerald-300/40 dark:bg-emerald-950/80 border border-emerald-400/50 flex flex-col items-center text-center">
-                            <span class="font-bold text-emerald-950 dark:text-emerald-200">40+</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Historic</span>
-                        </div>
-                        <div class="p-1.5 rounded bg-emerald-200/50 dark:bg-emerald-900/50 border border-emerald-300/40 flex flex-col items-center text-center">
-                            <span class="font-bold text-emerald-900 dark:text-emerald-300">30–40</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Superstar</span>
-                        </div>
-                        <div class="p-1.5 rounded bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col items-center text-center">
-                            <span class="font-bold text-emerald-800 dark:text-emerald-400">20–30</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Excellent</span>
-                        </div>
-                        <div class="p-1.5 rounded bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-slate-800 flex flex-col items-center text-center">
-                            <span class="font-bold text-emerald-700 dark:text-emerald-500">10–20</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Solid / Average</span>
-                        </div>
-                        <div class="p-1.5 rounded bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-slate-800 flex flex-col items-center text-center">
-                            <span class="font-bold text-rose-700 dark:text-rose-400">0–10</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Below Avg</span>
-                        </div>
-                        <div class="p-1.5 rounded bg-rose-200/80 dark:bg-rose-950/80 border border-rose-400/50 flex flex-col items-center text-center">
-                            <span class="font-bold text-rose-950 dark:text-rose-200">&lt; 0</span>
-                            <span class="text-[9.5px] opacity-80 leading-tight">Rough Night</span>
-                        </div>
-                    </div>
+                    <span class="text-[11px] text-slate-400">Click any row to jump to their box score</span>
                 </div>
 
-                <!-- Single Full-Width Toggleable Leaderboard Card -->
-                <div class="bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-                        <h4 id="leaderboard-table-heading" class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5">
-                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Top 10 Game Scores
-                        </h4>
-
-                        <!-- Toggle Switch: Top vs Bottom Performers -->
-                        <div class="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
-                            <button type="button" id="btn-leaderboard-top" onclick="setLeaderboardMode('top')" class="px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm">
-                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-                                <span>Top 10 Performers</span>
-                            </button>
-                            <button type="button" id="btn-leaderboard-bottom" onclick="setLeaderboardMode('bottom')" class="px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
-                                <i data-lucide="trending-down" class="w-3.5 h-3.5"></i>
-                                <span>Bottom 10 (15+ MIN)</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs whitespace-nowrap">
-                            <thead class="text-[10px] uppercase text-slate-500 bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
-                                <tr>
-                                    <th class="py-2.5 px-2.5">#</th>
-                                    <th class="py-2.5 px-3">Player</th>
-                                    <th class="py-2.5 px-2 text-center">Team</th>
-                                    <th class="py-2.5 px-2 text-center">MIN</th>
-                                    <th class="py-2.5 px-2 text-right">PTS</th>
-                                    <th class="py-2.5 px-2 text-right">REB</th>
-                                    <th class="py-2.5 px-2 text-right">AST</th>
-                                    <th class="py-2.5 px-2 text-right">STL</th>
-                                    <th class="py-2.5 px-2 text-right">BLK</th>
-                                    <th class="py-2.5 px-2 text-right">FG</th>
-                                    <th class="py-2.5 px-2 text-right">3PT</th>
-                                    <th class="py-2.5 px-2 text-right">FT</th>
-                                    <th class="py-2.5 px-2 text-right">TO</th>
-                                    <th class="py-2.5 px-2 text-right">+/-</th>
-                                    <th id="leaderboard-gmsc-th" class="py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">GmSc</th>
-                                </tr>
-                            </thead>
-                            <tbody id="leaderboard-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/40 font-mono text-slate-700 dark:text-slate-300">
-                                <!-- Populated dynamically -->
-                            </tbody>
-                        </table>
-                    </div>
+                <!-- Full Box Score Leaderboard Table -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-xs text-left whitespace-nowrap">
+                        <thead class="bg-slate-50 dark:bg-slate-950/70 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="py-2.5 px-3 text-center w-10">#</th>
+                                <th class="py-2.5 px-3">Player</th>
+                                <th class="py-2.5 px-2.5 text-right">MIN</th>
+                                <th class="py-2.5 px-2.5 text-right font-bold text-slate-700 dark:text-slate-200">PTS</th>
+                                <th class="py-2.5 px-2.5 text-right">REB</th>
+                                <th class="py-2.5 px-2.5 text-right">AST</th>
+                                <th class="py-2.5 px-2.5 text-right">STL</th>
+                                <th class="py-2.5 px-2.5 text-right">BLK</th>
+                                <th class="py-2.5 px-2.5 text-right">FG</th>
+                                <th class="py-2.5 px-2.5 text-right">3PT</th>
+                                <th class="py-2.5 px-2.5 text-right">FT</th>
+                                <th class="py-2.5 px-2.5 text-right">TO</th>
+                                <th class="py-2.5 px-2.5 text-right">+/-</th>
+                                <th class="py-2.5 px-3 text-right font-bold text-indigo-600 dark:text-indigo-400">GmSc</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 font-mono"></tbody>
+                    </table>
                 </div>
             </div>
         </section>
 
-        <!-- Games List Feed -->
-        <div id="games-container" class="space-y-6">
-            <!-- Game Cards dynamically injected here -->
+        <!-- Detailed Box Scores Feed Header -->
+        <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-amber-500"></i>
+                <span>Detailed Box Scores</span>
+            </h2>
+            <button id="btn-expand-all" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Expand All
+            </button>
         </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading-state" class="hidden py-16 text-center">
+            <div class="inline-block w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Fetching live NBA box scores...</p>
+        </div>
+
+        <!-- Games Feed Container -->
+        <div id="games-container" class="space-y-4"></div>
 
     </main>
 
-    <!-- NBA Standings Modal -->
-    <div id="standings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm transition-opacity">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800/80 py-6 mt-12 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p class="font-semibold text-slate-700 dark:text-slate-300">ScorePotato 🥔</p>
+        <p class="mt-1">Fast, distraction-free NBA box scores. Data powered by ESPN public endpoints.</p>
+    </footer>
+
+    <!-- Player Season Stats & Recent Game Log Modal -->
+    <div id="player-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <!-- Modal Header -->
-            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                        <i data-lucide="list-ordered" class="w-5 h-5"></i>
-                    </div>
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/50">
+                <div class="flex items-center gap-3.5">
+                    <img id="modal-player-headshot" src="" alt="" class="w-12 h-12 rounded-full object-cover bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">NBA Conference Standings</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Live Regular Season Standings • Playoff & Play-In Seeds</p>
+                        <div class="flex items-center gap-2">
+                            <h3 id="modal-player-name" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Player Name</h3>
+                            <span id="modal-player-team" class="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/70">TEAM</span>
+                        </div>
+                        <p id="modal-player-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Position • Height • Weight</p>
                     </div>
                 </div>
-                <button id="btn-close-standings" title="Close (Esc)" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition">
+                <button id="btn-close-player-modal" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <!-- Modal Body -->
-            <div id="standings-modal-body" class="p-4 sm:p-6 overflow-y-auto space-y-6 text-xs">
-                <!-- Standings tables injected dynamically -->
+            <div id="modal-player-body" class="p-5 max-h-[75vh] overflow-y-auto space-y-5">
+                <!-- Populated dynamically -->
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <div class="flex items-center gap-4">
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> Top 6: Guaranteed Playoffs</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-amber-500 inline-block"></span> Seeds 7–10: Play-In Tournament</span>
-                </div>
-                <span>Click outside or press <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded font-mono text-[10px]">Esc</kbd> to close</span>
+            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Click outside or press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">Esc</kbd> to close</span>
             </div>
         </div>
     </div>
 
-    <!-- Player Quick-View Modal -->
-    <div id="player-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm transition-opacity">
-        <div id="player-modal-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <!-- Modal Header -->
-            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div id="modal-player-avatar" class="w-14 h-14 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 overflow-hidden flex-shrink-0 flex items-center justify-center">
-                        <!-- Headshot injected dynamically -->
+    <!-- NBA Standings Modal -->
+    <div id="standings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-5xl w-full shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                        <i data-lucide="trophy" class="w-4 h-4"></i>
                     </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h3 id="modal-player-name" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">Player Name</h3>
-                            <span id="modal-player-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">TEAM</span>
-                        </div>
-                        <p id="modal-player-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Loading player bio...</p>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">NBA Conference Standings</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Click ★ next to a team to pin their games to the top</p>
                     </div>
                 </div>
-                <button id="btn-close-player-modal" title="Close (Esc)" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition flex-shrink-0 ml-2">
+                <button id="btn-close-standings-modal" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- Modal Body -->
-            <div id="modal-player-body" class="p-5 overflow-y-auto space-y-5 text-xs">
-                <!-- Content injected dynamically -->
+            <!-- Body -->
+            <div id="standings-modal-content" class="p-4 sm:p-5 max-h-[78vh] overflow-y-auto">
+                <!-- Populated dynamically -->
             </div>
 
-            <!-- Modal Footer -->
-            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Click outside or press <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded font-mono text-[10px]">Esc</kbd> to close</span>
+            <!-- Legend Footer -->
+            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> Top 6: Guaranteed Playoffs</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-amber-500 inline-block"></span> Seeds 7–10: Play-In Tournament</span>
+                </div>
+                <span>Click outside or press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">Esc</kbd> to close</span>
             </div>
         </div>
     </div>
 
     <!-- Application Script Logic -->
     <script>
+        // NBA Teams List for Favorite Team Selector
+        const NBA_TEAMS = [
+            { abbrev: 'ATL', name: 'Atlanta Hawks' },
+            { abbrev: 'BOS', name: 'Boston Celtics' },
+            { abbrev: 'BKN', name: 'Brooklyn Nets' },
+            { abbrev: 'CHA', name: 'Charlotte Hornets' },
+            { abbrev: 'CHI', name: 'Chicago Bulls' },
+            { abbrev: 'CLE', name: 'Cleveland Cavaliers' },
+            { abbrev: 'DAL', name: 'Dallas Mavericks' },
+            { abbrev: 'DEN', name: 'Denver Nuggets' },
+            { abbrev: 'DET', name: 'Detroit Pistons' },
+            { abbrev: 'GS', name: 'Golden State Warriors' },
+            { abbrev: 'HOU', name: 'Houston Rockets' },
+            { abbrev: 'IND', name: 'Indiana Pacers' },
+            { abbrev: 'LAC', name: 'LA Clippers' },
+            { abbrev: 'LAL', name: 'Los Angeles Lakers' },
+            { abbrev: 'MEM', name: 'Memphis Grizzlies' },
+            { abbrev: 'MIA', name: 'Miami Heat' },
+            { abbrev: 'MIL', name: 'Milwaukee Bucks' },
+            { abbrev: 'MIN', name: 'Minnesota Timberwolves' },
+            { abbrev: 'NO', name: 'New Orleans Pelicans' },
+            { abbrev: 'NY', name: 'New York Knicks' },
+            { abbrev: 'OKC', name: 'Oklahoma City Thunder' },
+            { abbrev: 'ORL', name: 'Orlando Magic' },
+            { abbrev: 'PHI', name: 'Philadelphia 76ers' },
+            { abbrev: 'PHX', name: 'Phoenix Suns' },
+            { abbrev: 'POR', name: 'Portland Trail Blazers' },
+            { abbrev: 'SAC', name: 'Sacramento Kings' },
+            { abbrev: 'SA', name: 'San Antonio Spurs' },
+            { abbrev: 'TOR', name: 'Toronto Raptors' },
+            { abbrev: 'UTAH', name: 'Utah Jazz' },
+            { abbrev: 'WSH', name: 'Washington Wizards' }
+        ];
+
+        function getTodayNYString() {
+            const now = new Date();
+            const nyFormatter = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/New_York',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+            return nyFormatter.format(now);
+        }
+
+        function shiftDateString(dateStr, deltaDays) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+            return dt.toISOString().split('T')[0];
+        }
+
         // Global State
         const state = {
             selectedDate: getTodayNYString(),
             games: [],
             expandedGames: new Set(),
+            revealedSpoilerGames: new Set(),
+            standingsSpoilersRevealed: false,
             isLeaderboardExpanded: false,
             leaderboardMode: 'top',
+            favoriteTeam: localStorage.getItem('favoriteTeam') || '',
+            spoilerTeam: localStorage.getItem('spoilerTeam') || '',
             loading: false
         };
 
-        function setupTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
+        // Normalize team abbreviations across ESPN endpoints
+        function normalizeTeamAbbrev(abbrev) {
+            if (!abbrev) return '';
+            const map = {
+                'GSW': 'GS',
+                'NYK': 'NY',
+                'NOP': 'NO',
+                'SAS': 'SA',
+                'UTA': 'UTAH',
+                'WAS': 'WSH'
+            };
+            const upper = abbrev.toUpperCase();
+            return map[upper] || upper;
+        }
 
-            document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-                const isDark = document.documentElement.classList.toggle('dark');
-                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        function isFavoriteGame(game) {
+            if (!state.favoriteTeam || !game) return false;
+            const fav = normalizeTeamAbbrev(state.favoriteTeam);
+            const away = normalizeTeamAbbrev(game.awayTeam?.abbrev);
+            const home = normalizeTeamAbbrev(game.homeTeam?.abbrev);
+            return away === fav || home === fav;
+        }
+
+        function isSpoilerGame(game) {
+            if (!state.spoilerTeam || !game) return false;
+            const sp = normalizeTeamAbbrev(state.spoilerTeam);
+            const away = normalizeTeamAbbrev(game.awayTeam?.abbrev);
+            const home = normalizeTeamAbbrev(game.homeTeam?.abbrev);
+            return away === sp || home === sp;
+        }
+
+        function isGameSpoilerProtected(game) {
+            return isSpoilerGame(game) && !state.revealedSpoilerGames.has(game.id);
+        }
+
+        function revealSpoilerGame(gameId, event = null) {
+            if (event) event.stopPropagation();
+            state.revealedSpoilerGames.add(gameId);
+            renderMiniScoreboard();
+            renderLeaderboard();
+            renderGames();
+        }
+
+        function setSpoilerTeam(teamAbbrev) {
+            state.spoilerTeam = normalizeTeamAbbrev(teamAbbrev);
+            localStorage.setItem('spoilerTeam', state.spoilerTeam);
+            state.revealedSpoilerGames.clear();
+            state.standingsSpoilersRevealed = false;
+
+            const selectEl = document.getElementById('select-spoiler-team');
+            if (selectEl) selectEl.value = state.spoilerTeam;
+
+            renderMiniScoreboard();
+            renderLeaderboard();
+            renderGames();
+        }
+
+        function getOrderedGames() {
+            if (!state.favoriteTeam) return state.games;
+            return [...state.games].sort((a, b) => {
+                const aFav = isFavoriteGame(a) ? 1 : 0;
+                const bFav = isFavoriteGame(b) ? 1 : 0;
+                return bFav - aFav;
             });
         }
 
-        function getTodayNYString() {
-            const now = new Date();
-            return new Intl.DateTimeFormat('en-CA', {
-                timeZone: 'America/New_York',
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit'
-            }).format(now);
+        function setFavoriteTeam(teamAbbrev) {
+            state.favoriteTeam = normalizeTeamAbbrev(teamAbbrev);
+            localStorage.setItem('favoriteTeam', state.favoriteTeam);
+            const selectEl = document.getElementById('select-favorite-team');
+            if (selectEl) selectEl.value = state.favoriteTeam;
+
+            const starIcon = document.getElementById('icon-fav-team');
+            if (starIcon) {
+                if (state.favoriteTeam) {
+                    starIcon.classList.add('fill-amber-400');
+                } else {
+                    starIcon.classList.remove('fill-amber-400');
+                }
+            }
+
+            renderMiniScoreboard();
+            renderGames();
         }
 
-        function calculateGameScore(stats) {
-            const pts = stats.pts || 0;
-            const fgm = stats.fgm || 0;
-            const fga = stats.fga || 0;
-            const ftm = stats.ftm || 0;
-            const fta = stats.fta || 0;
-            const oreb = stats.oreb || 0;
-            const dreb = stats.dreb || 0;
-            const stl = stats.stl || 0;
-            const ast = stats.ast || 0;
-            const blk = stats.blk || 0;
-            const pf = stats.pf || 0;
-            const tov = stats.tov || 0;
-
-            const gmSc = pts + (0.4 * fgm) - (0.7 * fga) - (0.4 * (fta - ftm)) + (0.7 * oreb) + (0.3 * dreb) + stl + (0.7 * ast) + (0.7 * blk) - (0.4 * pf) - tov;
-            return Math.round(gmSc * 10) / 10;
+        function getTeamLogoHtml(abbrev, sizeClass = "w-6 h-6") {
+            const code = normalizeTeamAbbrev(abbrev).toLowerCase();
+            const url = `https://a.espncdn.com/i/teamlogos/nba/500/${code}.png`;
+            return `<img src="${url}" alt="${abbrev}" class="${sizeClass} object-contain" onerror="this.style.display='none'">`;
         }
 
-        function getTeamLogoHtml(teamAbbrev, sizeClasses = "w-7 h-7") {
-            const logoUrl = `https://a.espncdn.com/i/teamlogos/nba/500/${teamAbbrev.toLowerCase()}.png`;
-            return `
-                <img src="${logoUrl}" 
-                     alt="${teamAbbrev}" 
-                     class="${sizeClasses} object-contain inline-block"
-                     onerror="this.onerror=null; this.parentNode.innerHTML='<span class=\'${sizeClasses} rounded-full bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold flex items-center justify-center text-[10px]\'>${teamAbbrev}</span>';" />
-            `;
-        }
-
+        // Initialization
         document.addEventListener('DOMContentLoaded', () => {
             setupTheme();
+            setupFavoriteTeamSelector();
+            setupSpoilerTeamSelector();
             lucide.createIcons();
             setupEventListeners();
             initSmartDefaultDate();
         });
 
-        async function initSmartDefaultDate() {
-            const todayStr = getTodayNYString();
-            state.selectedDate = todayStr;
-            document.getElementById('date-picker').value = state.selectedDate;
-
-            await fetchSlateData(state.selectedDate, true);
-
-            const hasActiveOrFinishedGames = state.games.some(g => !g.status.includes('ET') && !g.status.includes('PM') && !g.status.includes('AM') && !g.status.includes('SCHEDULED'));
-            
-            if (state.games.length === 0 || !hasActiveOrFinishedGames) {
-                let checkDate = new Date(todayStr + 'T12:00:00');
-                for (let i = 1; i <= 3; i++) {
-                    checkDate.setDate(checkDate.getDate() - 1);
-                    const pastDateStr = checkDate.toISOString().split('T')[0];
-                    const pastFormatted = pastDateStr.replace(/-/g, '');
-                    try {
-                        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${pastFormatted}`);
-                        const data = await res.json();
-                        if (data && data.events && data.events.length > 0) {
-                            state.selectedDate = pastDateStr;
-                            document.getElementById('date-picker').value = state.selectedDate;
-                            await fetchSlateData(state.selectedDate, false);
-                            break;
-                        }
-                    } catch (e) {}
-                }
+        function setupTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
             }
         }
 
+        function setupFavoriteTeamSelector() {
+            const selectEl = document.getElementById('select-favorite-team');
+            if (!selectEl) return;
+
+            NBA_TEAMS.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.abbrev;
+                opt.textContent = `${t.abbrev} — ${t.name.split(' ').pop()}`;
+                selectEl.appendChild(opt);
+            });
+
+            selectEl.value = state.favoriteTeam;
+            const starIcon = document.getElementById('icon-fav-team');
+            if (starIcon && state.favoriteTeam) {
+                starIcon.classList.add('fill-amber-400');
+            }
+
+            selectEl.addEventListener('change', (e) => {
+                setFavoriteTeam(e.target.value);
+            });
+        }
+
+        function setupSpoilerTeamSelector() {
+            const selectEl = document.getElementById('select-spoiler-team');
+            if (!selectEl) return;
+
+            NBA_TEAMS.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.abbrev;
+                opt.textContent = `Hide ${t.abbrev}`;
+                selectEl.appendChild(opt);
+            });
+
+            selectEl.value = state.spoilerTeam;
+            selectEl.addEventListener('change', (e) => {
+                setSpoilerTeam(e.target.value);
+            });
+        }
+
         function setupEventListeners() {
+            // Theme Toggle
+            document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            });
+
+            // Date Controls
             const datePicker = document.getElementById('date-picker');
             datePicker.value = state.selectedDate;
             datePicker.addEventListener('change', (e) => {
                 if (e.target.value) {
-                    state.selectedDate = e.target.value;
-                    fetchSlateData(state.selectedDate);
+                    loadGamesForDate(e.target.value);
                 }
             });
 
             document.getElementById('btn-prev-day').addEventListener('click', () => {
-                const date = new Date(state.selectedDate + 'T12:00:00');
-                date.setDate(date.getDate() - 1);
-                state.selectedDate = date.toISOString().split('T')[0];
-                datePicker.value = state.selectedDate;
-                fetchSlateData(state.selectedDate);
+                loadGamesForDate(shiftDateString(state.selectedDate, -1));
             });
 
             document.getElementById('btn-next-day').addEventListener('click', () => {
-                const date = new Date(state.selectedDate + 'T12:00:00');
-                date.setDate(date.getDate() + 1);
-                state.selectedDate = date.toISOString().split('T')[0];
-                datePicker.value = state.selectedDate;
-                fetchSlateData(state.selectedDate);
+                loadGamesForDate(shiftDateString(state.selectedDate, 1));
             });
 
             document.getElementById('btn-today').addEventListener('click', () => {
-                const todayStr = getTodayNYString();
-                if (state.selectedDate !== todayStr) {
-                    state.selectedDate = todayStr;
-                    datePicker.value = state.selectedDate;
-                    fetchSlateData(state.selectedDate);
-                }
+                loadGamesForDate(getTodayNYString());
             });
 
-            document.getElementById('btn-toggle-all-games').addEventListener('click', () => {
+            // Expand All Games Toggle
+            document.getElementById('btn-expand-all').addEventListener('click', () => {
+                const btn = document.getElementById('btn-expand-all');
                 if (state.expandedGames.size === state.games.length) {
                     state.expandedGames.clear();
+                    btn.textContent = 'Expand All';
                 } else {
                     state.games.forEach(g => state.expandedGames.add(g.id));
+                    btn.textContent = 'Collapse All';
                 }
                 renderGames();
             });
 
+            // Leaderboard Collapse & Mode Switch
             document.getElementById('btn-toggle-leaderboard').addEventListener('click', () => {
                 state.isLeaderboardExpanded = !state.isLeaderboardExpanded;
                 updateLeaderboardVisibility();
             });
 
-            // Player Quick-View Modal Close Handlers
-            const playerModal = document.getElementById('player-modal');
-            document.getElementById('btn-close-player-modal').addEventListener('click', closePlayerModal);
-            playerModal.addEventListener('click', (e) => {
-                if (e.target === playerModal) closePlayerModal();
+            document.getElementById('btn-mode-top').addEventListener('click', () => {
+                state.leaderboardMode = 'top';
+                updateLeaderboardModeUI();
+                renderLeaderboard();
             });
 
-            // Standings Modal Handlers
+            document.getElementById('btn-mode-bottom').addEventListener('click', () => {
+                state.leaderboardMode = 'bottom';
+                updateLeaderboardModeUI();
+                renderLeaderboard();
+            });
+
+            // Player Modal Close
+            const playerModal = document.getElementById('player-modal');
+            document.getElementById('btn-close-player-modal').addEventListener('click', () => {
+                playerModal.classList.add('hidden');
+            });
+            playerModal.addEventListener('click', (e) => {
+                if (e.target === playerModal) playerModal.classList.add('hidden');
+            });
+
+            // Standings Modal Open & Close
             const standingsModal = document.getElementById('standings-modal');
             document.getElementById('btn-open-standings').addEventListener('click', openStandingsModal);
-            document.getElementById('btn-close-standings').addEventListener('click', closeStandingsModal);
+            document.getElementById('btn-close-standings-modal').addEventListener('click', () => {
+                standingsModal.classList.add('hidden');
+            });
             standingsModal.addEventListener('click', (e) => {
-                if (e.target === standingsModal) closeStandingsModal();
+                if (e.target === standingsModal) standingsModal.classList.add('hidden');
             });
 
+            // Global Esc key handler
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    if (!playerModal.classList.contains('hidden')) closePlayerModal();
-                    if (!standingsModal.classList.contains('hidden')) closeStandingsModal();
+                    playerModal.classList.add('hidden');
+                    standingsModal.classList.add('hidden');
                 }
             });
+        }
+
+        function updateLeaderboardVisibility() {
+            const content = document.getElementById('leaderboard-content');
+            const label = document.getElementById('leaderboard-toggle-label');
+            const chevron = document.getElementById('leaderboard-chevron');
+            if (!content) return;
+
+            if (state.isLeaderboardExpanded) {
+                content.classList.remove('hidden');
+                if (label) label.textContent = 'Hide';
+                if (chevron) chevron.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                if (label) label.textContent = 'Show';
+                if (chevron) chevron.classList.remove('rotate-180');
+            }
+        }
+
+        function updateLeaderboardModeUI() {
+            const topBtn = document.getElementById('btn-mode-top');
+            const bottomBtn = document.getElementById('btn-mode-bottom');
+            const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-bold'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white', 'font-semibold'];
+
+            if (state.leaderboardMode === 'top') {
+                topBtn.classList.add(...activeClasses);
+                topBtn.classList.remove(...inactiveClasses);
+                bottomBtn.classList.remove(...activeClasses);
+                bottomBtn.classList.add(...inactiveClasses);
+            } else {
+                bottomBtn.classList.add(...activeClasses);
+                bottomBtn.classList.remove(...inactiveClasses);
+                topBtn.classList.remove(...activeClasses);
+                topBtn.classList.add(...inactiveClasses);
+            }
+        }
+
+        // Smart default: if today has 0 games or all scheduled & before tipoff, check yesterday
+        async function initSmartDefaultDate() {
+            const today = getTodayNYString();
+            await loadGamesForDate(today, true);
+        }
+
+        async function loadGamesForDate(dateStr, checkYesterdayFallback = false) {
+            state.selectedDate = dateStr;
+            document.getElementById('date-picker').value = dateStr;
+            state.expandedGames.clear();
+            state.revealedSpoilerGames.clear();
+            document.getElementById('btn-expand-all').textContent = 'Expand All';
+
+            const loadingEl = document.getElementById('loading-state');
+            const containerEl = document.getElementById('games-container');
+            loadingEl.classList.remove('hidden');
+            containerEl.innerHTML = '';
+
+            try {
+                const compactDate = dateStr.replace(/-/g, '');
+                const sbRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${compactDate}`);
+                const sbData = await sbRes.json();
+                const events = sbData.events || [];
+
+                const allScheduled = events.length > 0 && events.every(ev => ev.status?.type?.name === 'STATUS_SCHEDULED');
+                if ((events.length === 0 || allScheduled) && checkYesterdayFallback) {
+                    const yesterday = shiftDateString(dateStr, -1);
+                    const yCompact = yesterday.replace(/-/g, '');
+                    const yRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${yCompact}`);
+                    const yData = await yRes.json();
+                    if ((yData.events || []).length > 0) {
+                        await loadGamesForDate(yesterday, false);
+                        return;
+                    }
+                }
+
+                // Fetch box score summaries in parallel
+                const parsedGames = await Promise.all(events.map(async (ev) => {
+                    const comp = ev.competitions?.[0];
+                    const homeComp = comp?.competitors?.find(c => c.homeAway === 'home');
+                    const awayComp = comp?.competitors?.find(c => c.homeAway === 'away');
+
+                    const statusType = ev.status?.type?.name || '';
+                    let statusText = ev.status?.type?.shortDetail || 'SCHEDULED';
+                    if (statusType === 'STATUS_FINAL') {
+                        statusText = ev.status?.period > 4 ? `FINAL/${ev.status.period - 4}OT` : 'FINAL';
+                    } else if (statusType === 'STATUS_SCHEDULED') {
+                        const dt = new Date(ev.date);
+                        statusText = dt.toLocaleTimeString('en-US', {
+                            timeZone: 'America/New_York',
+                            hour: 'numeric',
+                            minute: '2-digit'
+                        }) + ' ET';
+                    } else {
+                        statusText = statusText.toUpperCase();
+                    }
+
+                    let awayPlayers = [];
+                    let homePlayers = [];
+                    let awayLinescores = (awayComp?.linescores || []).map(l => l.value);
+                    let homeLinescores = (homeComp?.linescores || []).map(l => l.value);
+
+                    try {
+                        const sumRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`);
+                        const sumData = await sumRes.json();
+                        const boxPlayers = sumData.boxscore?.players || [];
+
+                        boxPlayers.forEach(teamBlock => {
+                            const teamAbbrev = normalizeTeamAbbrev(teamBlock.team?.abbreviation);
+                            const statGroup = teamBlock.statistics?.[0];
+                            if (!statGroup) return;
+
+                            const keys = statGroup.names || statGroup.labels || [];
+                            const athletes = statGroup.athletes || [];
+
+                            const parsedList = athletes.map(ath => {
+                                const statsArr = ath.stats || [];
+                                const getVal = (keyName) => {
+                                    const idx = keys.findIndex(k => k.toUpperCase() === keyName.toUpperCase());
+                                    return idx !== -1 && statsArr[idx] !== undefined ? statsArr[idx] : '-';
+                                };
+
+                                const minStr = getVal('MIN');
+                                const minNum = parseInt(minStr, 10) || 0;
+                                const pts = parseInt(getVal('PTS'), 10) || 0;
+                                const reb = parseInt(getVal('REB'), 10) || 0;
+                                const ast = parseInt(getVal('AST'), 10) || 0;
+                                const stl = parseInt(getVal('STL'), 10) || 0;
+                                const blk = parseInt(getVal('BLK'), 10) || 0;
+                                const to = parseInt(getVal('TO'), 10) || 0;
+                                const oreb = parseInt(getVal('OREB'), 10) || 0;
+                                const dreb = parseInt(getVal('DREB'), 10) || 0;
+                                const pf = parseInt(getVal('PF'), 10) || 0;
+
+                                const fgStr = getVal('FG');
+                                const [fgm, fga] = fgStr.includes('-') ? fgStr.split('-').map(Number) : [0, 0];
+                                const ftStr = getVal('FT');
+                                const [ftm, fta] = ftStr.includes('-') ? ftStr.split('-').map(Number) : [0, 0];
+
+                                // Hollinger Game Score formula
+                                const gmSc = pts + (0.4 * fgm) - (0.7 * fga) - (0.4 * (fta - ftm)) + (0.7 * oreb) + (0.3 * dreb) + stl + (0.7 * ast) + (0.7 * blk) - (0.4 * pf) - to;
+
+                                return {
+                                    id: ath.athlete?.id,
+                                    name: ath.athlete?.displayName || 'Unknown',
+                                    shortName: ath.athlete?.shortName || ath.athlete?.displayName || 'Unknown',
+                                    position: ath.athlete?.position?.abbreviation || '',
+                                    starter: Boolean(ath.starter),
+                                    didNotPlay: Boolean(ath.didNotPlay || minStr === '0' || minStr === '--' || minStr === '-'),
+                                    reason: ath.reason || 'DNP',
+                                    min: minStr,
+                                    minNum,
+                                    pts,
+                                    reb,
+                                    ast,
+                                    stl,
+                                    blk,
+                                    fg: fgStr,
+                                    threePt: getVal('3PT'),
+                                    ft: ftStr,
+                                    to,
+                                    plusMinus: getVal('+/-'),
+                                    gmSc: Number(gmSc.toFixed(1))
+                                };
+                            });
+
+                            if (teamAbbrev === normalizeTeamAbbrev(awayComp?.team?.abbreviation)) {
+                                awayPlayers = parsedList;
+                            } else {
+                                homePlayers = parsedList;
+                            }
+                        });
+                    } catch (e) {
+                        console.warn('Box score summary unavailable for event:', ev.id);
+                    }
+
+                    return {
+                        id: ev.id,
+                        status: statusText,
+                        awayTeam: {
+                            abbrev: normalizeTeamAbbrev(awayComp?.team?.abbreviation || 'AWY'),
+                            name: awayComp?.team?.displayName || 'Away Team',
+                            score: parseInt(awayComp?.score, 10) || 0,
+                            record: awayComp?.records?.[0]?.summary || '',
+                            linescores: awayLinescores,
+                            players: awayPlayers
+                        },
+                        homeTeam: {
+                            abbrev: normalizeTeamAbbrev(homeComp?.team?.abbreviation || 'HME'),
+                            name: homeComp?.team?.displayName || 'Home Team',
+                            score: parseInt(homeComp?.score, 10) || 0,
+                            record: homeComp?.records?.[0]?.summary || '',
+                            linescores: homeLinescores,
+                            players: homePlayers
+                        }
+                    };
+                }));
+
+                state.games = parsedGames;
+                renderMiniScoreboard();
+                renderLeaderboard();
+                renderGames();
+            } catch (err) {
+                console.error('Failed to load scoreboard:', err);
+                containerEl.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-10 text-center">
+                        <p class="text-sm font-semibold text-rose-600 dark:text-rose-400">Unable to load NBA scores right now.</p>
+                        <p class="text-xs text-slate-500 mt-1">Please check your connection or try another date.</p>
+                    </div>
+                `;
+            } finally {
+                loadingEl.classList.add('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function renderMiniScoreboard() {
+            const section = document.getElementById('mini-scoreboard-section');
+            const strip = document.getElementById('mini-scoreboard');
+            const countEl = document.getElementById('slate-game-count');
+            if (!section || !strip) return;
+
+            if (!state.games || state.games.length === 0) {
+                section.classList.add('hidden');
+                strip.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            if (countEl) countEl.textContent = `${state.games.length} ${state.games.length === 1 ? 'Game' : 'Games'}`;
+            strip.innerHTML = '';
+
+            const orderedGames = getOrderedGames();
+
+            orderedGames.forEach(game => {
+                const isFinal = game.status.includes('FINAL');
+                const isScheduled = game.status.includes('ET') || game.status.includes('PM') || game.status.includes('AM') || game.status.includes('SCHEDULED');
+                const isLive = !isFinal && !isScheduled;
+                const isFav = isFavoriteGame(game);
+                const isProtected = isGameSpoilerProtected(game);
+
+                const awayWon = !isScheduled && !isProtected && game.awayTeam.score > game.homeTeam.score;
+                const homeWon = !isScheduled && !isProtected && game.homeTeam.score > game.awayTeam.score;
+
+                const chip = document.createElement('button');
+                chip.className = `flex flex-col justify-between p-2.5 rounded-xl border ${
+                    isProtected
+                        ? 'border-rose-300/80 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/20'
+                        : isFav
+                            ? 'border-amber-400/80 dark:border-amber-500/60 bg-amber-50/40 dark:bg-amber-950/20 ring-1 ring-amber-400/30'
+                            : isLive
+                                ? 'border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-950/20'
+                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                } hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:border-indigo-500/50 transition cursor-pointer text-xs shadow-sm text-left`;
+                chip.onclick = () => scrollToGame(game.id);
+
+                const statusBadge = isProtected
+                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400">
+                           <i data-lucide="eye-off" class="w-3 h-3"></i>
+                           SPOILER HIDDEN
+                       </span>`
+                    : isLive
+                        ? `<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                               ${game.status}
+                           </span>`
+                        : `<span class="text-[10px] font-mono font-semibold ${isFinal ? 'text-slate-500 dark:text-slate-400' : 'text-indigo-600 dark:text-indigo-400'}">${game.status}</span>`;
+
+                chip.innerHTML = `
+                    <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-200/70 dark:border-slate-800/70">
+                        ${statusBadge}
+                        ${isFav ? `<span title="Favorite Team" class="text-[10px] text-amber-500 font-bold flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-amber-400"></i></span>` : ''}
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2 ${awayWon ? 'font-extrabold text-slate-900 dark:text-white' : isFinal && !isProtected ? 'opacity-60 font-medium text-slate-700 dark:text-slate-300' : 'font-semibold text-slate-800 dark:text-slate-200'}">
+                            <div class="flex items-center gap-1.5 truncate">
+                                ${getTeamLogoHtml(game.awayTeam.abbrev, "w-4 h-4 flex-shrink-0")}
+                                <span class="truncate">${game.awayTeam.abbrev}</span>
+                            </div>
+                            <span class="font-mono text-xs ${isProtected ? 'blur-[4px] select-none opacity-60' : ''}">${isProtected ? '•••' : (isScheduled ? (game.awayTeam.record || '') : game.awayTeam.score)}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 ${homeWon ? 'font-extrabold text-slate-900 dark:text-white' : isFinal && !isProtected ? 'opacity-60 font-medium text-slate-700 dark:text-slate-300' : 'font-semibold text-slate-800 dark:text-slate-200'}">
+                            <div class="flex items-center gap-1.5 truncate">
+                                ${getTeamLogoHtml(game.homeTeam.abbrev, "w-4 h-4 flex-shrink-0")}
+                                <span class="truncate">${game.homeTeam.abbrev}</span>
+                            </div>
+                            <span class="font-mono text-xs ${isProtected ? 'blur-[4px] select-none opacity-60' : ''}">${isProtected ? '•••' : (isScheduled ? (game.homeTeam.record || '') : game.homeTeam.score)}</span>
+                        </div>
+                    </div>
+                `;
+                strip.appendChild(chip);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderLeaderboard() {
+            const section = document.getElementById('leaderboard-section');
+            const tbody = document.getElementById('leaderboard-table-body');
+            if (!section || !tbody) return;
+
+            const allActivePlayers = [];
+            state.games.forEach(g => {
+                // Skip spoiler-protected games from Slate Leaders/Laggards so stats aren't spoiled
+                if (isGameSpoilerProtected(g)) return;
+
+                [...g.awayTeam.players, ...g.homeTeam.players].forEach(p => {
+                    if (!p.didNotPlay && p.minNum > 0) {
+                        allActivePlayers.push({
+                            ...p,
+                            gameId: g.id,
+                            teamAbbrev: g.awayTeam.players.includes(p) ? g.awayTeam.abbrev : g.homeTeam.abbrev
+                        });
+                    }
+                });
+            });
+
+            if (allActivePlayers.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+
+            let ranked = [];
+            if (state.leaderboardMode === 'top') {
+                ranked = [...allActivePlayers].sort((a, b) => b.gmSc - a.gmSc).slice(0, 10);
+            } else {
+                ranked = allActivePlayers.filter(p => p.minNum >= 15).sort((a, b) => a.gmSc - b.gmSc).slice(0, 10);
+            }
+
+            tbody.innerHTML = ranked.map((p, idx) => {
+                const gmScColor = state.leaderboardMode === 'top'
+                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                    : 'text-rose-600 dark:text-rose-400 font-bold';
+
+                return `
+                    <tr onclick="scrollToGame('${p.gameId}', '${p.id}')" class="hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 cursor-pointer transition">
+                        <td class="py-2 px-3 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="py-2 px-3 font-sans">
+                            <div class="flex items-center gap-2">
+                                ${getTeamLogoHtml(p.teamAbbrev, "w-4 h-4 flex-shrink-0")}
+                                <span class="font-bold text-slate-900 dark:text-white">${p.shortName}</span>
+                                <span class="text-[10px] font-mono text-slate-400">${p.teamAbbrev}</span>
+                            </div>
+                        </td>
+                        <td class="py-2 px-2.5 text-right text-slate-500">${p.min}</td>
+                        <td class="py-2 px-2.5 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${p.reb}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${p.ast}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
+                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.plusMinus}</td>
+                        <td class="py-2 px-3 text-right ${gmScColor}">${p.gmSc.toFixed(1)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function scrollToGame(gameId, playerId = null) {
+            state.expandedGames.add(gameId);
+            renderGames();
+
+            setTimeout(() => {
+                if (playerId) {
+                    const playerRow = document.getElementById(`player-row-${playerId}`);
+                    if (playerRow) {
+                        playerRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        playerRow.classList.add('bg-amber-100/70', 'dark:bg-amber-900/40');
+                        setTimeout(() => playerRow.classList.remove('bg-amber-100/70', 'dark:bg-amber-900/40'), 2200);
+                        return;
+                    }
+                }
+
+                const card = document.getElementById(`game-card-${gameId}`);
+                if (card) {
+                    const yOffset = -76;
+                    const y = card.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                    window.scrollTo({ top: y, behavior: 'smooth' });
+                }
+            }, 60);
         }
 
         function toggleGameCard(gameId) {
@@ -494,650 +988,9 @@
             renderGames();
         }
 
-        function updateLeaderboardVisibility() {
-            const content = document.getElementById('leaderboard-content');
-            const chevron = document.getElementById('icon-leaderboard-chevron');
-            if (state.isLeaderboardExpanded) {
-                content.classList.remove('hidden');
-                chevron.classList.add('rotate-180');
-            } else {
-                content.classList.add('hidden');
-                chevron.classList.remove('rotate-180');
-            }
-        }
-
-        function setLeaderboardMode(mode) {
-            state.leaderboardMode = mode;
-            renderTopPerformers();
-        }
-
-        function closeStandingsModal() {
-            const modal = document.getElementById('standings-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function openStandingsModal() {
-            const modal = document.getElementById('standings-modal');
-            const bodyEl = document.getElementById('standings-modal-body');
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            bodyEl.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-12 text-slate-500 dark:text-slate-400 gap-2">
-                    <div class="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-                    <span>Fetching live NBA standings...</span>
-                </div>
-            `;
-
-            try {
-                const res = await fetch('https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings');
-                if (!res.ok) throw new Error('Failed to load standings');
-                const data = await res.json();
-
-                if (!data || !data.children || data.children.length === 0) {
-                    bodyEl.innerHTML = `<p class="text-center text-slate-500 py-8">No standings data available right now.</p>`;
-                    return;
-                }
-
-                // Sort so Eastern Conference appears first (or side-by-side cleanly)
-                const conferences = [...data.children].sort((a, b) => a.name.localeCompare(b.name));
-
-                const confHtml = conferences.map(conf => {
-                    const entries = (conf.standings && conf.standings.entries) ? [...conf.standings.entries] : [];
-                    
-                    // Parse stats helper for each team entry
-                    const parsedTeams = entries.map(entry => {
-                        const team = entry.team || {};
-                        const statsMap = {};
-                        (entry.stats || []).forEach(s => {
-                            statsMap[s.name] = s.displayValue ?? s.value;
-                            if (s.name === 'playoffSeed') statsMap.seedNum = parseInt(s.value || 99);
-                            if (s.name === 'winPercent') statsMap.winPctNum = parseFloat(s.value || 0);
-                        });
-
-                        return {
-                            abbrev: team.abbreviation || 'NBA',
-                            name: team.shortDisplayName || team.displayName || team.name || 'Team',
-                            seed: statsMap.seedNum || 99,
-                            wins: statsMap.wins ?? '0',
-                            losses: statsMap.losses ?? '0',
-                            pct: statsMap.winPercent ?? '.000',
-                            gb: statsMap.gamesBehind ?? '-',
-                            streak: statsMap.streak ?? '-',
-                            last10: statsMap['Last Ten Games'] ?? statsMap.lastTen ?? '-',
-                            winPctNum: statsMap.winPctNum || 0
-                        };
-                    });
-
-                    // Sort by playoffSeed if valid, otherwise by win%
-                    parsedTeams.sort((a, b) => {
-                        if (a.seed !== b.seed) return a.seed - b.seed;
-                        return b.winPctNum - a.winPctNum;
-                    });
-
-                    return `
-                        <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                            <div class="px-4 py-2.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">${conf.name}</h4>
-                                <span class="text-[10px] font-mono text-slate-400">W - L</span>
-                            </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs whitespace-nowrap">
-                                    <thead class="bg-white dark:bg-slate-950 text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                        <tr>
-                                            <th class="py-2 px-2.5 text-center w-8">#</th>
-                                            <th class="py-2 px-2">Team</th>
-                                            <th class="py-2 px-2 text-right">W</th>
-                                            <th class="py-2 px-2 text-right">L</th>
-                                            <th class="py-2 px-2 text-right">PCT</th>
-                                            <th class="py-2 px-2 text-right">GB</th>
-                                            <th class="py-2 px-2.5 text-right">STRK</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40 font-mono">
-                                        ${parsedTeams.map((t, idx) => {
-                                            const rank = idx + 1;
-                                            let cutoffBorder = '';
-                                            if (rank === 6) cutoffBorder = 'border-b-2 border-b-emerald-500/70';
-                                            if (rank === 10) cutoffBorder = 'border-b-2 border-b-amber-500/70';
-
-                                            const strkColor = String(t.streak).startsWith('W')
-                                                ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                                                : String(t.streak).startsWith('L')
-                                                    ? 'text-rose-600 dark:text-rose-400 font-bold'
-                                                    : 'text-slate-500';
-
-                                            return `
-                                                <tr class="${cutoffBorder} ${rank > 10 ? 'opacity-70' : ''} hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                                                    <td class="py-2 px-2.5 text-center font-bold ${rank <= 6 ? 'text-emerald-600 dark:text-emerald-400' : rank <= 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${rank}</td>
-                                                    <td class="py-2 px-2 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                                        ${getTeamLogoHtml(t.abbrev, "w-4 h-4 flex-shrink-0")}
-                                                        <span>${t.name}</span>
-                                                    </td>
-                                                    <td class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200">${t.wins}</td>
-                                                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${t.losses}</td>
-                                                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${t.pct}</td>
-                                                    <td class="py-2 px-2 text-right text-slate-500 dark:text-slate-400">${t.gb}</td>
-                                                    <td class="py-2 px-2.5 text-right ${strkColor}">${t.streak}</td>
-                                                </tr>
-                                            `;
-                                        }).join('')}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                bodyEl.innerHTML = `
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        ${confHtml}
-                    </div>
-                `;
-            } catch (err) {
-                console.error('Standings fetch error:', err);
-                bodyEl.innerHTML = `<p class="text-center text-rose-500 py-8">Unable to fetch live standings right now. Please try again shortly.</p>`;
-            }
-        }
-
-        async function fetchSlateData(dateStr) {
-            state.loading = true;
-            renderLoadingState();
-
-            const formattedDate = dateStr.replace(/-/g, '');
-            const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formattedDate}`;
-
-            try {
-                const res = await fetch(scoreboardUrl);
-                const data = await res.json();
-                
-                if (data && data.events && data.events.length > 0) {
-                    state.games = await Promise.all(data.events.map(async (evt) => {
-                        try {
-                            const summaryRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${evt.id}`);
-                            const summaryData = await summaryRes.json();
-                            return parseEspnSummaryData(evt, summaryData);
-                        } catch (e) {
-                            return parseEspnScoreboardEvent(evt);
-                        }
-                    }));
-                } else {
-                    state.games = [];
-                }
-            } catch (err) {
-                console.warn('Live API fetch failed:', err);
-                state.games = [];
-            }
-
-            state.loading = false;
-            updateSlateHeader();
-            renderMiniScoreboard();
-            renderTopPerformers();
-            renderGames();
-        }
-
-        function renderLoadingState() {
-            const container = document.getElementById('games-container');
-            container.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-16 text-slate-500">
-                    <div class="w-8 h-8 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
-                    <p class="text-sm font-medium">Fetching NBA Box Scores...</p>
-                </div>
-            `;
-        }
-
-        function updateSlateHeader() {
-            const d = new Date(state.selectedDate + 'T12:00:00');
-            const formattedDate = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-            document.getElementById('slate-header-title').textContent = `NBA Slate — ${formattedDate}`;
-            document.getElementById('slate-game-count').textContent = `${state.games.length} Games Displayed`;
-        }
-
-        function renderMiniScoreboard() {
-            const strip = document.getElementById('mini-scoreboard-strip');
-            strip.innerHTML = '';
-
-            if (state.games.length === 0) {
-                strip.innerHTML = `<span class="col-span-full text-xs text-slate-500">No games scheduled for this date.</span>`;
-                return;
-            }
-
-            state.games.forEach(game => {
-                const isFinal = game.status.includes('FINAL');
-                const isScheduled = game.status.includes('ET') || game.status.includes('PM') || game.status.includes('AM') || game.status.includes('SCHEDULED');
-                const isLive = !isFinal && !isScheduled;
-
-                const awayWon = !isScheduled && game.awayTeam.score > game.homeTeam.score;
-                const homeWon = !isScheduled && game.homeTeam.score > game.awayTeam.score;
-
-                const chip = document.createElement('button');
-                chip.className = `flex flex-col justify-between p-2.5 rounded-xl border ${
-                    isLive
-                        ? 'border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-950/20'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70'
-                } hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:border-indigo-500/50 transition cursor-pointer text-xs shadow-sm text-left`;
-                chip.onclick = () => scrollToGame(game.id);
-
-                const statusBadge = isLive
-                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                           ${game.status}
-                       </span>`
-                    : `<span class="text-[10px] font-mono font-semibold ${isFinal ? 'text-slate-500 dark:text-slate-400' : 'text-indigo-600 dark:text-indigo-400'}">${game.status}</span>`;
-
-                chip.innerHTML = `
-                    <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-200/70 dark:border-slate-800/70">
-                        ${statusBadge}
-                    </div>
-                    <div class="space-y-1">
-                        <!-- Away Team Row -->
-                        <div class="flex items-center justify-between gap-2 ${homeWon ? 'opacity-60' : ''}">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                ${getTeamLogoHtml(game.awayTeam.abbrev, "w-4 h-4 flex-shrink-0")}
-                                <span class="font-bold text-slate-900 dark:text-slate-100 truncate">${game.awayTeam.abbrev}</span>
-                            </div>
-                            <span class="font-mono ${awayWon ? 'font-black text-slate-950 dark:text-white' : 'font-semibold text-slate-600 dark:text-slate-400'}">
-                                ${isScheduled ? (game.awayTeam.record || '-') : game.awayTeam.score}
-                            </span>
-                        </div>
-                        <!-- Home Team Row -->
-                        <div class="flex items-center justify-between gap-2 ${awayWon ? 'opacity-60' : ''}">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                ${getTeamLogoHtml(game.homeTeam.abbrev, "w-4 h-4 flex-shrink-0")}
-                                <span class="font-bold text-slate-900 dark:text-slate-100 truncate">${game.homeTeam.abbrev}</span>
-                            </div>
-                            <span class="font-mono ${homeWon ? 'font-black text-slate-950 dark:text-white' : 'font-semibold text-slate-600 dark:text-slate-400'}">
-                                ${isScheduled ? (game.homeTeam.record || '-') : game.homeTeam.score}
-                            </span>
-                        </div>
-                    </div>
-                `;
-
-                strip.appendChild(chip);
-            });
-        }
-
-        function scrollToGame(gameId, playerName = null) {
-            state.expandedGames.add(gameId);
-            renderGames();
-            setTimeout(() => {
-                const gameEl = document.getElementById(`game-card-${gameId}`);
-                if (gameEl) {
-                    if (playerName) {
-                        const rows = gameEl.querySelectorAll('tr[data-player-name]');
-                        for (const row of rows) {
-                            if (row.dataset.playerName === playerName) {
-                                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                row.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-500/20');
-                                setTimeout(() => {
-                                    row.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-500/20');
-                                }, 2500);
-                                return;
-                            }
-                        }
-                    }
-                    // Scroll cleanly to the top of the game card right below the sticky header
-                    const headerOffset = 80;
-                    const elementPosition = gameEl.getBoundingClientRect().top;
-                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: 'smooth'
-                    });
-
-                    gameEl.classList.add('ring-2', 'ring-indigo-500');
-                    setTimeout(() => gameEl.classList.remove('ring-2', 'ring-indigo-500'), 2000);
-                }
-            }, 60);
-        }
-
-        function renderTopPerformers() {
-            const allPlayers = [];
-            state.games.forEach(g => {
-                if (g.awayTeam && g.awayTeam.players) {
-                    g.awayTeam.players.forEach(p => {
-                        allPlayers.push({ ...p, team: g.awayTeam.abbrev, gameId: g.id, gameStatus: g.status });
-                    });
-                }
-                if (g.homeTeam && g.homeTeam.players) {
-                    g.homeTeam.players.forEach(p => {
-                        allPlayers.push({ ...p, team: g.homeTeam.abbrev, gameId: g.id, gameStatus: g.status });
-                    });
-                }
-            });
-
-            const tbody = document.getElementById('leaderboard-tbody');
-            const headingEl = document.getElementById('leaderboard-table-heading');
-            const gmscTh = document.getElementById('leaderboard-gmsc-th');
-            const btnTop = document.getElementById('btn-leaderboard-top');
-            const btnBottom = document.getElementById('btn-leaderboard-bottom');
-
-            const isTop = state.leaderboardMode === 'top';
-
-            // Update toggle button styles and heading
-            if (isTop) {
-                btnTop.className = 'px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm';
-                btnBottom.className = 'px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
-                headingEl.className = 'text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5';
-                headingEl.innerHTML = `<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Top 10 Game Scores`;
-                gmscTh.className = 'py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400';
-            } else {
-                btnBottom.className = 'px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm';
-                btnTop.className = 'px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
-                headingEl.className = 'text-xs font-bold tracking-wider text-rose-600 dark:text-rose-400 uppercase flex items-center gap-1.5';
-                headingEl.innerHTML = `<i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Bottom 10 Game Scores (15+ MIN)`;
-                gmscTh.className = 'py-2.5 px-3 text-right font-bold text-rose-600 dark:text-rose-400';
-            }
-
-            if (allPlayers.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="15" class="py-8 text-center font-sans text-slate-400 dark:text-slate-500">
-                            <i data-lucide="clock" class="w-5 h-5 mx-auto mb-1 opacity-60"></i>
-                            <span>No active box score stats for this date yet.</span>
-                        </td>
-                    </tr>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            let list = [];
-            if (isTop) {
-                list = [...allPlayers].sort((a, b) => b.gmSc - a.gmSc).slice(0, 10);
-            } else {
-                list = allPlayers.filter(p => (p.min || 0) >= 15).sort((a, b) => a.gmSc - b.gmSc).slice(0, 10);
-            }
-
-            if (list.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="15" class="py-6 text-center font-sans text-slate-400 dark:text-slate-500">
-                            No players with 15+ minutes played yet.
-                        </td>
-                    </tr>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            tbody.innerHTML = list.map((p, i) => `
-                <tr onclick="scrollToGame('${p.gameId}', '${p.name.replace(/'/g, "\\'")}')" class="${i % 2 === 0 ? 'bg-slate-50 dark:bg-slate-900/40' : 'bg-white dark:bg-slate-950/40'} ${isTop ? 'hover:bg-indigo-500/10' : 'hover:bg-rose-500/10'} cursor-pointer transition">
-                    <td class="py-2 px-2.5 text-slate-500 dark:text-slate-400 font-semibold">${i + 1}</td>
-                    <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        ${getTeamLogoHtml(p.team, "w-4 h-4 flex-shrink-0")}
-                        <span>${p.name}</span>
-                    </td>
-                    <td class="py-2 px-2 text-center text-slate-600 dark:text-slate-400 font-semibold">${p.team}</td>
-                    <td class="py-2 px-2 text-center text-slate-600 dark:text-slate-400">${p.min}'</td>
-                    <td class="py-2 px-2 text-right font-black text-slate-950 dark:text-white">${p.pts}</td>
-                    <td class="py-2 px-2 text-right font-medium text-slate-800 dark:text-slate-200">${p.reb}</td>
-                    <td class="py-2 px-2 text-right font-medium text-slate-800 dark:text-slate-200">${p.ast}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.stl}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.blk}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fgm}-${p.fga}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.tpm}-${p.tpa}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ftm}-${p.fta}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.tov}</td>
-                    <td class="py-2 px-2 text-right font-bold ${p.plusMinus > 0 ? 'text-emerald-600 dark:text-emerald-400' : p.plusMinus < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}">
-                        ${p.plusMinus > 0 ? '+' : ''}${p.plusMinus}
-                    </td>
-                    <td class="py-2 px-3 text-right font-black ${isTop ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${p.gmSc}</td>
-                </tr>
-            `).join('');
-
-            lucide.createIcons();
-        }
-
-        function closePlayerModal() {
-            const modal = document.getElementById('player-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function openPlayerModal(playerId, shortName, fullName, teamAbbrev) {
-            const modal = document.getElementById('player-modal');
-            const avatarEl = document.getElementById('modal-player-avatar');
-            const nameEl = document.getElementById('modal-player-name');
-            const badgeEl = document.getElementById('modal-player-badge');
-            const metaEl = document.getElementById('modal-player-meta');
-            const bodyEl = document.getElementById('modal-player-body');
-
-            const displayName = fullName || shortName || 'Player';
-            nameEl.textContent = displayName;
-            badgeEl.textContent = teamAbbrev || 'NBA';
-            metaEl.textContent = 'Fetching season profile...';
-
-            if (playerId) {
-                avatarEl.innerHTML = `<img src="https://a.espncdn.com/i/headshots/nba/players/full/${playerId}.png" alt="${displayName}" class="w-full h-full object-cover object-top" onerror="this.style.display='none'">`;
-            } else {
-                avatarEl.innerHTML = `<i data-lucide="user" class="w-6 h-6 text-slate-400"></i>`;
-            }
-
-            bodyEl.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-10 text-slate-500 dark:text-slate-400 gap-2">
-                    <div class="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-                    <span>Loading player stats...</span>
-                </div>
-            `;
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            if (window.lucide) lucide.createIcons();
-
-            if (!playerId) {
-                metaEl.textContent = 'Detailed profile unavailable for this player';
-                bodyEl.innerHTML = `<p class="text-center text-slate-500 py-6">No ESPN athlete ID available for this entry.</p>`;
-                return;
-            }
-
-            try {
-                const [bioRes, overviewRes, gamelogRes] = await Promise.all([
-                    fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${playerId}`),
-                    fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${playerId}/overview`),
-                    fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${playerId}/gamelog`)
-                ]);
-
-                const bioData = bioRes.ok ? await bioRes.json() : null;
-                const overviewData = overviewRes.ok ? await overviewRes.json() : null;
-                const gamelogData = gamelogRes.ok ? await gamelogRes.json() : null;
-
-                const athlete = bioData && bioData.athlete ? bioData.athlete : null;
-                if (athlete) {
-                    if (athlete.displayName) nameEl.textContent = athlete.displayName;
-                    const parts = [];
-                    if (athlete.jersey) parts.push(`#${athlete.jersey}`);
-                    if (athlete.position && athlete.position.abbreviation) parts.push(athlete.position.abbreviation);
-                    if (athlete.displayHeight) parts.push(athlete.displayHeight);
-                    if (athlete.displayWeight) parts.push(athlete.displayWeight);
-                    if (athlete.age) parts.push(`Age ${athlete.age}`);
-                    metaEl.textContent = parts.length > 0 ? parts.join(' • ') : (teamAbbrev || 'NBA Player');
-                } else {
-                    metaEl.textContent = `${teamAbbrev || 'NBA'} Player`;
-                }
-
-                let seasonHtml = '';
-                const statsBlock = overviewData && overviewData.statistics ? overviewData.statistics : null;
-                if (statsBlock && statsBlock.labels && statsBlock.splits && statsBlock.splits.length > 0) {
-                    const labels = statsBlock.labels;
-                    const regSplit = statsBlock.splits.find(s => s.displayName && s.displayName.toLowerCase().includes('regular')) || statsBlock.splits[0];
-                    const vals = regSplit && regSplit.stats ? regSplit.stats : [];
-
-                    const wantedKeys = ['GP', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', '3P%', 'FT%'];
-                    const cards = wantedKeys.map(key => {
-                        const idx = labels.indexOf(key);
-                        const val = idx !== -1 && vals[idx] !== undefined ? vals[idx] : '-';
-                        return `
-                            <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${key}</div>
-                                <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-0.5 font-mono">${val}</div>
-                            </div>
-                        `;
-                    }).join('');
-
-                    seasonHtml = `
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Season Averages</h4>
-                                <span class="text-[10px] text-slate-400">${regSplit.displayName || 'Regular Season'}</span>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                                ${cards}
-                            </div>
-                        </div>
-                    `;
-                }
-
-                // Parse Last 5 Games from ESPN's gamelog endpoint by cross-referencing gamelogData.events
-                let recentGamesHtml = '';
-                if (gamelogData && gamelogData.events && gamelogData.seasonTypes) {
-                    // Flatten all game entries across seasonTypes/categories
-                    const rawEntries = [];
-                    gamelogData.seasonTypes.forEach(st => {
-                        if (st.categories) {
-                            st.categories.forEach(cat => {
-                                if (cat.events) {
-                                    cat.events.forEach(ev => rawEntries.push(ev));
-                                }
-                            });
-                        }
-                    });
-
-                    // Map and join with gamelogData.events dictionary for Date, Opponent, and Result
-                    const mappedGames = rawEntries.map(entry => {
-                        const meta = gamelogData.events[entry.eventId] || {};
-                        const stats = entry.stats || [];
-                        const labels = entry.labels || gamelogData.labels || gamelogData.names || [];
-
-                        // Helper to find stat value by label name
-                        const getStat = (names) => {
-                            for (const name of names) {
-                                const idx = labels.indexOf(name);
-                                if (idx !== -1 && stats[idx] !== undefined) {
-                                    return stats[idx];
-                                }
-                            }
-                            return '-';
-                        };
-
-                        // Format Date (e.g., "Nov 12")
-                        let dateStr = '-';
-                        if (meta.gameDate) {
-                            const d = new Date(meta.gameDate);
-                            dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                        }
-
-                        // Format Opponent (e.g., "vs BOS" or "@ LAL")
-                        let oppStr = '-';
-                        if (meta.opponent && meta.opponent.abbreviation) {
-                            const prefix = meta.atVs === '@' ? '@' : 'vs';
-                            oppStr = `${prefix} ${meta.opponent.abbreviation}`;
-                        }
-
-                        // Format Result (e.g., "W 118-110" or "L 102-109")
-                        let resStr = '-';
-                        let isWin = null;
-                        if (meta.gameResult) {
-                            isWin = meta.gameResult === 'W';
-                            resStr = meta.score ? `${meta.gameResult} ${meta.score}` : meta.gameResult;
-                        }
-
-                        return {
-                            timestamp: meta.gameDate ? new Date(meta.gameDate).getTime() : 0,
-                            date: dateStr,
-                            opp: oppStr,
-                            res: resStr,
-                            isWin,
-                            min: getStat(['MIN', 'min']),
-                            pts: getStat(['PTS', 'pts', 'P']),
-                            reb: getStat(['REB', 'reb', 'R']),
-                            ast: getStat(['AST', 'ast', 'A']),
-                            fg: getStat(['FG', 'fg', 'FG-FGA']),
-                            tp: getStat(['3PT', '3pt', '3P-3PA'])
-                        };
-                    }).filter(g => g.timestamp > 0);
-
-                    // Sort most recent first and take top 5
-                    mappedGames.sort((a, b) => b.timestamp - a.timestamp);
-                    const last5 = mappedGames.slice(0, 5);
-
-                    if (last5.length > 0) {
-                        recentGamesHtml = `
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Game Log</h4>
-                                    <span class="text-[10px] text-slate-400">Last ${last5.length} games</span>
-                                </div>
-                                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950/60">
-                                    <table class="w-full text-left text-xs whitespace-nowrap font-mono">
-                                        <thead class="bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                            <tr>
-                                                <th class="py-2 px-3 font-sans">Date</th>
-                                                <th class="py-2 px-2.5 font-sans">Opp</th>
-                                                <th class="py-2 px-2.5 font-sans">Result</th>
-                                                <th class="py-2 px-2 text-right">MIN</th>
-                                                <th class="py-2 px-2 text-right">PTS</th>
-                                                <th class="py-2 px-2 text-right">REB</th>
-                                                <th class="py-2 px-2 text-right">AST</th>
-                                                <th class="py-2 px-2 text-right">FG</th>
-                                                <th class="py-2 px-3 text-right">3PT</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40 text-slate-700 dark:text-slate-300">
-                                            ${last5.map(g => {
-                                                const resClass = g.isWin === true
-                                                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                                                    : g.isWin === false
-                                                        ? 'text-rose-600 dark:text-rose-400 font-bold'
-                                                        : 'text-slate-500';
-                                                return `
-                                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition">
-                                                        <td class="py-2 px-3 font-sans text-slate-500 dark:text-slate-400">${g.date}</td>
-                                                        <td class="py-2 px-2.5 font-sans font-bold text-slate-900 dark:text-white">${g.opp}</td>
-                                                        <td class="py-2 px-2.5 font-sans ${resClass}">${g.res}</td>
-                                                        <td class="py-2 px-2 text-right text-slate-500 dark:text-slate-400">${g.min}</td>
-                                                        <td class="py-2 px-2 text-right font-black text-slate-950 dark:text-white">${g.pts}</td>
-                                                        <td class="py-2 px-2 text-right">${g.reb}</td>
-                                                        <td class="py-2 px-2 text-right">${g.ast}</td>
-                                                        <td class="py-2 px-2 text-right text-slate-500 dark:text-slate-400">${g.fg}</td>
-                                                        <td class="py-2 px-3 text-right text-slate-500 dark:text-slate-400">${g.tp}</td>
-                                                    </tr>
-                                                `;
-                                            }).join('')}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        `;
-                    }
-                }
-
-                if (!seasonHtml && !recentGamesHtml) {
-                    bodyEl.innerHTML = `<p class="text-center text-slate-500 py-8">No season statistics available for this player.</p>`;
-                } else {
-                    bodyEl.innerHTML = `
-                        <div class="space-y-6 py-1">
-                            ${seasonHtml}
-                            ${recentGamesHtml}
-                        </div>
-                    `;
-                }
-            } catch (err) {
-                console.error('Error loading player profile:', err);
-                metaEl.textContent = `${teamAbbrev || 'NBA'} Player`;
-                bodyEl.innerHTML = `<p class="text-center text-rose-500 py-6">Unable to fetch live player stats right now.</p>`;
-            }
-        }
-
         function renderGames() {
             const container = document.getElementById('games-container');
-            container.innerHTML = '';
-
-            const allExpanded = state.expandedGames.size === state.games.length && state.games.length > 0;
-            document.getElementById('lbl-toggle-all').textContent = allExpanded ? 'Collapse All' : 'Expand All';
+            if (!container) return;
 
             if (state.games.length === 0) {
                 container.innerHTML = `
@@ -1147,92 +1000,201 @@
                         <p class="text-xs text-slate-500 mt-1">There are no NBA games scheduled on ${state.selectedDate}.</p>
                     </div>
                 `;
+                if (window.lucide) lucide.createIcons();
                 return;
             }
 
-            state.games.forEach(game => {
+            const orderedGames = getOrderedGames();
+            container.innerHTML = '';
+
+            orderedGames.forEach(game => {
                 const isExpanded = state.expandedGames.has(game.id);
-                const gameCard = document.createElement('div');
-                gameCard.id = `game-card-${game.id}`;
-                gameCard.className = `bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-md overflow-hidden transition-all duration-200`;
+                const isFav = isFavoriteGame(game);
+                const isProtected = isGameSpoilerProtected(game);
+                const isFinal = game.status.includes('FINAL');
+                const isScheduled = game.status.includes('ET') || game.status.includes('PM') || game.status.includes('AM') || game.status.includes('SCHEDULED');
+
+                const awayWon = !isScheduled && !isProtected && game.awayTeam.score > game.homeTeam.score;
+                const homeWon = !isScheduled && !isProtected && game.homeTeam.score > game.awayTeam.score;
 
                 const getTopPerformer = (players) => {
-                    if (!players || players.length === 0) return null;
-                    return [...players].sort((a, b) => b.gmSc - a.gmSc)[0];
+                    const active = players.filter(p => !p.didNotPlay && p.minNum > 0);
+                    if (active.length === 0) return null;
+                    return [...active].sort((a, b) => b.gmSc - a.gmSc)[0];
                 };
 
                 const awayTop = getTopPerformer(game.awayTeam.players);
                 const homeTop = getTopPerformer(game.homeTeam.players);
 
+                const gameCard = document.createElement('div');
+                gameCard.id = `game-card-${game.id}`;
+                gameCard.className = `bg-white dark:bg-slate-900 border ${
+                    isProtected
+                        ? 'border-rose-300/80 dark:border-rose-800/70'
+                        : isFav
+                            ? 'border-amber-400/80 dark:border-amber-500/60 ring-1 ring-amber-400/20'
+                            : 'border-slate-200 dark:border-slate-800'
+                } rounded-2xl shadow-md overflow-hidden transition-all duration-200`;
+
+                // Linescore quarters HTML
+                const quartersCount = Math.max(4, game.awayTeam.linescores.length, game.homeTeam.linescores.length);
+                let quarterHeaders = '';
+                let awayQuarters = '';
+                let homeQuarters = '';
+                for (let i = 0; i < quartersCount; i++) {
+                    const label = i < 4 ? `Q${i + 1}` : `OT${i - 3}`;
+                    quarterHeaders += `<th class="px-2 py-1 text-center">${label}</th>`;
+                    awayQuarters += `<td class="px-2 py-1 text-center">${game.awayTeam.linescores[i] ?? '-'}</td>`;
+                    homeQuarters += `<td class="px-2 py-1 text-center">${game.homeTeam.linescores[i] ?? '-'}</td>`;
+                }
+
                 gameCard.innerHTML = `
-                    <div onclick="toggleGameCard('${game.id}')" class="p-4 sm:p-5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 cursor-pointer transition flex items-center justify-between select-none">
-                        
-                        <div class="w-full flex items-center justify-between gap-2 sm:gap-4 max-w-6xl mx-auto">
+                    <!-- Game Card Summary Header -->
+                    <div onclick="toggleGameCard('${game.id}')" class="p-4 sm:px-6 cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition select-none">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                             
-                            <!-- 1. Away Top Performer Badge -->
-                            <div class="hidden lg:flex w-36 flex-shrink-0 items-center justify-start">
-                                ${awayTop ? `
-                                    <div class="w-full flex flex-col items-start px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 h-[58px] justify-between shadow-sm">
-                                        <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider leading-none">TOP PERFORMER</span>
-                                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate w-32 leading-normal py-0.5" title="${awayTop.name}">${awayTop.name}</span>
-                                        <span class="text-[11px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400 leading-none">${awayTop.pts}p / ${awayTop.reb}r / ${awayTop.ast}a</span>
+                            <!-- Matchup & Scores -->
+                            <div class="flex-1 space-y-2.5">
+                                <div class="flex items-center justify-between md:justify-start gap-3">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider ${
+                                        isProtected
+                                            ? 'text-rose-600 dark:text-rose-400'
+                                            : isFinal
+                                                ? 'text-slate-500'
+                                                : isScheduled
+                                                    ? 'text-indigo-600 dark:text-indigo-400'
+                                                    : 'text-emerald-600 dark:text-emerald-400 animate-pulse'
+                                    } font-mono flex items-center gap-1.5">
+                                        ${isFav ? `<i data-lucide="star" class="w-3 h-3 text-amber-500 fill-amber-400"></i>` : ''}
+                                        ${isProtected ? `<i data-lucide="eye-off" class="w-3 h-3"></i><span>Spoiler Protection Active (${state.spoilerTeam})</span>` : `<span>${game.status}</span>`}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 md:hidden font-medium">${isExpanded ? 'Hide Box Score ▲' : 'View Box Score ▼'}</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <!-- Away Team -->
+                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            ${getTeamLogoHtml(game.awayTeam.abbrev, "w-7 h-7 flex-shrink-0")}
+                                            <div class="truncate">
+                                                <div class="font-extrabold text-sm ${awayWon ? 'text-slate-900 dark:text-white' : isFinal && !isProtected ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-slate-200'} truncate">
+                                                    ${game.awayTeam.name}
+                                                </div>
+                                                <div class="text-[11px] text-slate-400 font-mono ${isProtected ? 'blur-[4px] select-none' : ''}">${isProtected ? '••-••' : game.awayTeam.record}</div>
+                                            </div>
+                                        </div>
+                                        <span class="text-xl sm:text-2xl font-black font-mono ml-3 ${
+                                            isProtected
+                                                ? 'blur-md select-none text-slate-400'
+                                                : awayWon
+                                                    ? 'text-slate-900 dark:text-white'
+                                                    : isFinal
+                                                        ? 'text-slate-400 dark:text-slate-500'
+                                                        : 'text-slate-700 dark:text-slate-300'
+                                        }">
+                                            ${isProtected ? '108' : (isScheduled ? '-' : game.awayTeam.score)}
+                                        </span>
+                                    </div>
+
+                                    <!-- Home Team -->
+                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            ${getTeamLogoHtml(game.homeTeam.abbrev, "w-7 h-7 flex-shrink-0")}
+                                            <div class="truncate">
+                                                <div class="font-extrabold text-sm ${homeWon ? 'text-slate-900 dark:text-white' : isFinal && !isProtected ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-slate-200'} truncate">
+                                                    ${game.homeTeam.name}
+                                                </div>
+                                                <div class="text-[11px] text-slate-400 font-mono ${isProtected ? 'blur-[4px] select-none' : ''}">${isProtected ? '••-••' : game.homeTeam.record}</div>
+                                            </div>
+                                        </div>
+                                        <span class="text-xl sm:text-2xl font-black font-mono ml-3 ${
+                                            isProtected
+                                                ? 'blur-md select-none text-slate-400'
+                                                : homeWon
+                                                    ? 'text-slate-900 dark:text-white'
+                                                    : isFinal
+                                                        ? 'text-slate-400 dark:text-slate-500'
+                                                        : 'text-slate-700 dark:text-slate-300'
+                                        }">
+                                            ${isProtected ? '112' : (isScheduled ? '-' : game.homeTeam.score)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Quick Top Performers Preview / Reveal Button & Expand Indicator -->
+                            <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 dark:border-slate-800/70">
+                                ${isProtected ? `
+                                    <button type="button" onclick="revealSpoilerGame('${game.id}', event)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Reveal Scores</span>
+                                    </button>
+                                ` : (!isScheduled && (awayTop || homeTop)) ? `
+                                    <div class="text-xs space-y-1 text-left md:text-right">
+                                        ${awayTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${awayTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${awayTop.pts}p ${awayTop.reb}r ${awayTop.ast}a</span></div>` : ''}
+                                        ${homeTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${homeTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${homeTop.pts}p ${homeTop.reb}r ${homeTop.ast}a</span></div>` : ''}
                                     </div>
                                 ` : ''}
-                            </div>
-
-                            <!-- 2. Away Team Column -->
-                            <div class="flex-1 flex items-center justify-end gap-2 sm:gap-3 text-right">
-                                <div class="hidden sm:block text-right">
-                                    <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white block leading-tight truncate max-w-[150px] sm:max-w-[180px]">${game.awayTeam.name}</span>
-                                    <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">${game.awayTeam.abbrev} ${game.awayTeam.record ? `(${game.awayTeam.record})` : ''}</span>
+                                <div class="hidden md:flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                    <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
                                 </div>
-                                <span class="sm:hidden font-bold text-slate-900 dark:text-white text-sm">${game.awayTeam.abbrev}</span>
-                                ${getTeamLogoHtml(game.awayTeam.abbrev, "w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0")}
                             </div>
-
-                            <!-- 3. Center Score Box -->
-                            <div class="flex flex-col items-center justify-center px-4 py-1.5 bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl min-w-[110px] sm:min-w-[130px] flex-shrink-0">
-                                <div class="flex items-center gap-2 sm:gap-3">
-                                    <span class="text-xl sm:text-2xl font-extrabold font-mono ${game.awayTeam.score >= game.homeTeam.score ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">${game.awayTeam.score}</span>
-                                    <span class="text-slate-400 dark:text-slate-600 font-bold">-</span>
-                                    <span class="text-xl sm:text-2xl font-extrabold font-mono ${game.homeTeam.score >= game.awayTeam.score ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">${game.homeTeam.score}</span>
-                                </div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider ${game.status.includes('FINAL') ? 'text-slate-500' : 'text-emerald-600 dark:text-emerald-400 animate-pulse'} font-mono">${game.status}</span>
-                            </div>
-
-                            <!-- 4. Home Team Column -->
-                            <div class="flex-1 flex items-center justify-start gap-2 sm:gap-3 text-left">
-                                ${getTeamLogoHtml(game.homeTeam.abbrev, "w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0")}
-                                <div class="hidden sm:block text-left">
-                                    <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white block leading-tight truncate max-w-[150px] sm:max-w-[180px]">${game.homeTeam.name}</span>
-                                    <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">${game.homeTeam.record ? `(${game.homeTeam.record})` : ''} ${game.homeTeam.abbrev}</span>
-                                </div>
-                                <span class="sm:hidden font-bold text-slate-900 dark:text-white text-sm">${game.homeTeam.abbrev}</span>
-                            </div>
-
-                            <!-- 5. Home Top Performer Badge -->
-                            <div class="hidden lg:flex w-36 flex-shrink-0 items-center justify-end">
-                                ${homeTop ? `
-                                    <div class="w-full flex flex-col items-start px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 h-[58px] justify-between shadow-sm">
-                                        <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider leading-none">TOP PERFORMER</span>
-                                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate w-32 leading-normal py-0.5" title="${homeTop.name}">${homeTop.name}</span>
-                                        <span class="text-[11px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400 leading-none">${homeTop.pts}p / ${homeTop.reb}r / ${homeTop.ast}a</span>
-                                    </div>
-                                ` : ''}
-                            </div>
-
-                        </div>
-
-                        <div class="text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 ml-2 flex-shrink-0">
-                            <i data-lucide="chevron-down" class="w-5 h-5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
                         </div>
                     </div>
 
+                    <!-- Expanded Box Score Section -->
                     ${isExpanded ? `
-                        <div class="border-t border-slate-200 dark:border-slate-800 p-4 sm:p-6 bg-slate-50 dark:bg-slate-950/40 space-y-6">
-                            ${renderQuarterLinescore(game)}
-                            ${renderTeamBoxTable(game.awayTeam, game.id)}
-                            ${renderTeamBoxTable(game.homeTeam, game.id)}
+                        <div class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-4 sm:p-6 space-y-6">
+                            ${isProtected ? `
+                                <div class="py-10 px-4 text-center bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-2xl max-w-md mx-auto space-y-3">
+                                    <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+                                        <i data-lucide="eye-off" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-extrabold text-slate-900 dark:text-white">Box Score Hidden to Avoid Spoilers</h4>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">You currently have spoiler protection enabled for <span class="font-bold text-slate-700 dark:text-slate-200">${state.spoilerTeam}</span>.</p>
+                                    </div>
+                                    <button type="button" onclick="revealSpoilerGame('${game.id}', event)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Show Details & Box Score</span>
+                                    </button>
+                                </div>
+                            ` : !isScheduled ? `
+                                <!-- Quarter-by-Quarter Linescore -->
+                                <div class="overflow-x-auto">
+                                    <table class="text-xs font-mono border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                                        <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px]">
+                                            <tr>
+                                                <th class="px-3 py-1.5 text-left font-sans">TEAM</th>
+                                                ${quarterHeaders}
+                                                <th class="px-3 py-1.5 text-center font-bold text-slate-900 dark:text-white">T</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                            <tr>
+                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.awayTeam.abbrev}</td>
+                                                ${awayQuarters}
+                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.awayTeam.score}</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.homeTeam.abbrev}</td>
+                                                ${homeQuarters}
+                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.homeTeam.score}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Both Team Box Score Tables -->
+                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                    ${renderTeamBoxTable(game.awayTeam)}
+                                    ${renderTeamBoxTable(game.homeTeam)}
+                                </div>
+                            ` : `
+                                <div class="py-8 text-center text-xs text-slate-500">
+                                    Box score will appear automatically once tipoff begins (${game.status}).
+                                </div>
+                            `}
                         </div>
                     ` : ''}
                 `;
@@ -1240,369 +1202,451 @@
                 container.appendChild(gameCard);
             });
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
-        function renderQuarterLinescore(game) {
-            const awayLines = game.awayTeam.linescores || [];
-            const homeLines = game.homeTeam.linescores || [];
-            const numPeriods = Math.max(awayLines.length, homeLines.length);
+        function renderTeamBoxTable(team) {
+            const activePlayers = team.players.filter(p => !p.didNotPlay);
+            const dnpPlayers = team.players.filter(p => p.didNotPlay);
 
-            if (numPeriods === 0) return '';
+            // Compute Team Totals & Shooting Percentages
+            let totPts = 0, totReb = 0, totAst = 0, totStl = 0, totBlk = 0, totTo = 0;
+            let totFgm = 0, totFga = 0, tot3pm = 0, tot3pa = 0, totFtm = 0, totFta = 0;
 
-            const periodHeaders = [];
-            for (let i = 0; i < numPeriods; i++) {
-                periodHeaders.push(i < 4 ? `Q${i + 1}` : `OT${i - 3}`);
-            }
+            activePlayers.forEach(p => {
+                totPts += p.pts;
+                totReb += p.reb;
+                totAst += p.ast;
+                totStl += p.stl;
+                totBlk += p.blk;
+                totTo += p.to;
 
-            return `
-                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-sm max-w-lg mx-auto">
-                    <table class="w-full text-xs font-mono">
-                        <thead class="bg-slate-100 dark:bg-slate-950 text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                            <tr>
-                                <th class="py-2 px-3 text-left font-sans">Team</th>
-                                ${periodHeaders.map(h => `<th class="py-2 px-2.5 text-center">${h}</th>`).join('')}
-                                <th class="py-2 px-3 text-right font-bold text-slate-800 dark:text-slate-200">T</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40">
-                            <tr>
-                                <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    ${getTeamLogoHtml(game.awayTeam.abbrev, "w-4 h-4")}
-                                    <span>${game.awayTeam.abbrev}</span>
-                                </td>
-                                ${periodHeaders.map((_, idx) => `<td class="py-2 px-2.5 text-center text-slate-600 dark:text-slate-300">${awayLines[idx] !== undefined ? awayLines[idx] : '-'}</td>`).join('')}
-                                <td class="py-2 px-3 text-right font-extrabold ${game.awayTeam.score >= game.homeTeam.score ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}">${game.awayTeam.score}</td>
-                            </tr>
-                            <tr>
-                                <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    ${getTeamLogoHtml(game.homeTeam.abbrev, "w-4 h-4")}
-                                    <span>${game.homeTeam.abbrev}</span>
-                                </td>
-                                ${periodHeaders.map((_, idx) => `<td class="py-2 px-2.5 text-center text-slate-600 dark:text-slate-300">${homeLines[idx] !== undefined ? homeLines[idx] : '-'}</td>`).join('')}
-                                <td class="py-2 px-3 text-right font-extrabold ${game.homeTeam.score >= game.awayTeam.score ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}">${game.homeTeam.score}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            `;
-        }
-
-        const tableSortState = {};
-
-        function sortTeamTable(gameId, teamAbbrev, columnKey) {
-            const key = `${gameId}-${teamAbbrev}`;
-            if (!tableSortState[key]) {
-                tableSortState[key] = { column: columnKey, direction: 'desc' };
-            } else {
-                if (tableSortState[key].column === columnKey) {
-                    tableSortState[key].direction = tableSortState[key].direction === 'desc' ? 'asc' : 'desc';
-                } else {
-                    tableSortState[key].column = columnKey;
-                    tableSortState[key].direction = (columnKey === 'name' || columnKey === 'min') ? 'asc' : 'desc';
+                if (p.fg.includes('-')) {
+                    const [m, a] = p.fg.split('-').map(Number);
+                    totFgm += m || 0;
+                    totFga += a || 0;
                 }
-            }
-            renderGames();
-        }
-
-        function renderTeamBoxTable(team, gameId) {
-            const key = `${gameId}-${team.abbrev}`;
-            const sortConfig = tableSortState[key] || { column: 'gmSc', direction: 'desc' };
-
-            const sortedPlayers = [...team.players].sort((a, b) => {
-                let valA = a[sortConfig.column];
-                let valB = b[sortConfig.column];
-
-                if (typeof valA === 'string') {
-                    return sortConfig.direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                if (p.threePt.includes('-')) {
+                    const [m, a] = p.threePt.split('-').map(Number);
+                    tot3pm += m || 0;
+                    tot3pa += a || 0;
                 }
-                return sortConfig.direction === 'asc' ? valA - valB : valB - valA;
+                if (p.ft.includes('-')) {
+                    const [m, a] = p.ft.split('-').map(Number);
+                    totFtm += m || 0;
+                    totFta += a || 0;
+                }
             });
 
-            const getSortIndicator = (colKey) => {
-                if (sortConfig.column !== colKey) return '';
-                return sortConfig.direction === 'desc' ? ' ▼' : ' ▲';
-            };
+            const fgPct = totFga > 0 ? ((totFgm / totFga) * 100).toFixed(1) + '%' : '-';
+            const threePct = tot3pa > 0 ? ((tot3pm / tot3pa) * 100).toFixed(1) + '%' : '-';
+            const ftPct = totFta > 0 ? ((totFtm / totFta) * 100).toFixed(1) + '%' : '-';
 
-            // Aggregate Team Totals & Shooting Percentages
-            const totals = team.players.reduce((acc, p) => {
-                acc.pts += p.pts || 0;
-                acc.reb += p.reb || 0;
-                acc.ast += p.ast || 0;
-                acc.stl += p.stl || 0;
-                acc.blk += p.blk || 0;
-                acc.fgm += p.fgm || 0;
-                acc.fga += p.fga || 0;
-                acc.tpm += p.tpm || 0;
-                acc.tpa += p.tpa || 0;
-                acc.ftm += p.ftm || 0;
-                acc.fta += p.fta || 0;
-                acc.tov += p.tov || 0;
-                return acc;
-            }, { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, tov: 0 });
+            const rowsHtml = activePlayers.map(p => `
+                <tr id="player-row-${p.id}" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <td class="py-2 px-3 font-sans sticky left-0 bg-white dark:bg-slate-900 z-10">
+                        <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
+                            <span>${p.shortName}</span>
+                            ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">S</span>` : ''}
+                        </button>
+                    </td>
+                    <td class="py-2 px-2 text-right text-slate-500">${p.min}</td>
+                    <td class="py-2 px-2 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
+                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.reb}</td>
+                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.ast}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
+                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
+                    <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.plusMinus}</td>
+                </tr>
+            `).join('');
 
-            const fgPct = totals.fga > 0 ? Math.round((totals.fgm / totals.fga) * 100) : 0;
-            const tpPct = totals.tpa > 0 ? Math.round((totals.tpm / totals.tpa) * 100) : 0;
-            const ftPct = totals.fta > 0 ? Math.round((totals.ftm / totals.fta) * 100) : 0;
+            const dnpHtml = dnpPlayers.length > 0 ? `
+                <div class="px-3 py-2 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
+                    <span class="font-bold text-slate-600 dark:text-slate-400">DNP:</span>
+                    ${dnpPlayers.map(p => `${p.shortName} (${p.reason})`).join(', ')}
+                </div>
+            ` : '';
 
             return `
-                <div>
-                    <div class="flex items-center justify-between mb-2 px-1">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             ${getTeamLogoHtml(team.abbrev, "w-5 h-5")}
-                            <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">${team.name} Box Score</h4>
-                            ${team.record ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">(${team.record})</span>` : ''}
+                            <h3 class="text-xs font-extrabold text-slate-900 dark:text-white">${team.name}</h3>
                         </div>
-                        <span class="text-[10px] text-slate-400 font-mono uppercase">Sorted by ${sortConfig.column.toUpperCase()}</span>
+                        <span class="text-[11px] font-mono text-slate-500">${team.record}</span>
                     </div>
-
-                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-sm">
-                        <table class="w-full text-left text-xs whitespace-nowrap">
-                            <thead class="bg-slate-100 dark:bg-slate-950 text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs font-mono text-left whitespace-nowrap">
+                            <thead class="bg-slate-50 dark:bg-slate-950/60 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'name')" class="py-2.5 px-3 cursor-pointer hover:text-indigo-500 transition">Player${getSortIndicator('name')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'min')" class="py-2.5 px-2 text-center cursor-pointer hover:text-indigo-500 transition">MIN${getSortIndicator('min')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'pts')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">PTS${getSortIndicator('pts')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'reb')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">REB${getSortIndicator('reb')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'ast')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">AST${getSortIndicator('ast')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'stl')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">STL${getSortIndicator('stl')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'blk')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">BLK${getSortIndicator('blk')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'fgm')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">FG${getSortIndicator('fgm')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'tpm')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">3PT${getSortIndicator('tpm')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'ftm')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">FT${getSortIndicator('ftm')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'tov')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">TO${getSortIndicator('tov')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'plusMinus')" class="py-2.5 px-2 text-right cursor-pointer hover:text-indigo-500 transition">+/-${getSortIndicator('plusMinus')}</th>
-                                    <th onclick="sortTeamTable('${gameId}', '${team.abbrev}', 'gmSc')" class="py-2.5 px-3 text-right font-bold text-amber-600 dark:text-amber-400 cursor-pointer hover:text-indigo-500 transition">GmSc${getSortIndicator('gmSc')}</th>
+                                    <th class="py-2 px-3 font-sans sticky left-0 bg-slate-50 dark:bg-slate-950 z-10">Player</th>
+                                    <th class="py-2 px-2 text-right">MIN</th>
+                                    <th class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200">PTS</th>
+                                    <th class="py-2 px-2 text-right">REB</th>
+                                    <th class="py-2 px-2 text-right">AST</th>
+                                    <th class="py-2 px-2 text-right">STL</th>
+                                    <th class="py-2 px-2 text-right">BLK</th>
+                                    <th class="py-2 px-2 text-right">FG</th>
+                                    <th class="py-2 px-2 text-right">3PT</th>
+                                    <th class="py-2 px-2 text-right">FT</th>
+                                    <th class="py-2 px-2 text-right">TO</th>
+                                    <th class="py-2 px-2.5 text-right">+/-</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40 font-mono text-slate-700 dark:text-slate-300">
-                                ${sortedPlayers.map((p, idx) => {
-                                    let gmScClass = "text-slate-700 dark:text-slate-300 font-bold";
-                                    let rowBgClass = idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-slate-50 dark:bg-slate-950/70";
-
-                                    if (p.gmSc >= 40) {
-                                        gmScClass = "text-emerald-950 dark:text-emerald-100 font-black text-sm drop-shadow";
-                                        rowBgClass = "bg-emerald-300/90 dark:bg-emerald-950 border-l-4 border-l-amber-400 dark:border-l-amber-400 shadow-inner";
-                                    } else if (p.gmSc >= 30) {
-                                        gmScClass = "text-emerald-900 dark:text-emerald-200 font-black text-xs";
-                                        rowBgClass = "bg-emerald-200/80 dark:bg-emerald-950/80 border-l-4 border-l-emerald-500 dark:border-l-emerald-400";
-                                    } else if (p.gmSc >= 20) {
-                                        gmScClass = "text-emerald-800 dark:text-emerald-300 font-extrabold";
-                                        rowBgClass = "bg-emerald-100/70 dark:bg-emerald-950/50 border-l-4 border-l-emerald-400/70 dark:border-l-emerald-500/70";
-                                    } else if (p.gmSc >= 10) {
-                                        gmScClass = "text-emerald-700 dark:text-emerald-400 font-bold";
-                                        rowBgClass = "bg-emerald-50/50 dark:bg-emerald-950/20";
-                                    } else if (p.gmSc >= 0) {
-                                        gmScClass = "text-rose-700 dark:text-rose-400 font-bold";
-                                        rowBgClass = "bg-rose-50/40 dark:bg-rose-950/20";
-                                    } else {
-                                        gmScClass = "text-rose-950 dark:text-rose-200 font-black";
-                                        rowBgClass = "bg-rose-200/80 dark:bg-rose-950/80 border-l-4 border-l-rose-500 dark:border-l-rose-400 shadow-inner";
-                                    }
-
-                                    return `
-                                        <tr data-player-name="${p.name.replace(/"/g, '&quot;')}" class="${rowBgClass} hover:bg-amber-100 dark:hover:bg-slate-800 transition-colors duration-150">
-                                            <td class="py-2.5 px-3 font-sans font-bold text-slate-950 dark:text-white">
-                                                <button type="button" onclick="openPlayerModal('${p.id || ''}', '${p.name.replace(/'/g, "\\'")}', '${(p.fullName || p.name).replace(/'/g, "\\'")}', '${team.abbrev}')" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline text-left">
-                                                    ${p.name}
-                                                </button>
-                                            </td>
-                                            <td class="py-2.5 px-2 text-center font-semibold text-slate-700 dark:text-slate-300">${p.min}'</td>
-                                            <td class="py-2.5 px-2 text-right font-black text-slate-950 dark:text-white">${p.pts}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-900 dark:text-slate-200">${p.reb}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-900 dark:text-slate-200">${p.ast}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-800 dark:text-slate-300">${p.stl}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-800 dark:text-slate-300">${p.blk}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-700 dark:text-slate-300">${p.fgm}-${p.fga}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-700 dark:text-slate-300">${p.tpm}-${p.tpa}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-700 dark:text-slate-300">${p.ftm}-${p.fta}</td>
-                                            <td class="py-2.5 px-2 text-right font-medium text-slate-700 dark:text-slate-300">${p.tov}</td>
-                                            <td class="py-2.5 px-2 text-right font-bold ${p.plusMinus > 0 ? 'text-emerald-700 dark:text-emerald-300' : p.plusMinus < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500'}">
-                                                ${p.plusMinus > 0 ? '+' : ''}${p.plusMinus}
-                                            </td>
-                                            <td class="py-2.5 px-3 text-right font-mono ${gmScClass}">
-                                                ${p.gmSc}
-                                            </td>
-                                        </tr>
-                                    `;
-                                }).join('')}
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                ${rowsHtml}
                             </tbody>
-                            ${team.players.length > 0 ? `
-                            <tfoot class="bg-slate-100/90 dark:bg-slate-950 border-t-2 border-slate-300 dark:border-slate-700 font-mono text-slate-900 dark:text-white font-bold divide-y divide-slate-200/80 dark:divide-slate-800/80">
+                            <tfoot class="bg-slate-100/90 dark:bg-slate-800/80 border-t-2 border-slate-300 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
                                 <tr>
-                                    <td class="py-2 px-3 font-sans text-[11px] uppercase tracking-wider">Team Totals</td>
-                                    <td class="py-2 px-2 text-center text-slate-400">—</td>
-                                    <td class="py-2 px-2 text-right font-black">${totals.pts}</td>
-                                    <td class="py-2 px-2 text-right">${totals.reb}</td>
-                                    <td class="py-2 px-2 text-right">${totals.ast}</td>
-                                    <td class="py-2 px-2 text-right">${totals.stl}</td>
-                                    <td class="py-2 px-2 text-right">${totals.blk}</td>
-                                    <td class="py-2 px-2 text-right">${totals.fgm}-${totals.fga}</td>
-                                    <td class="py-2 px-2 text-right">${totals.tpm}-${totals.tpa}</td>
-                                    <td class="py-2 px-2 text-right">${totals.ftm}-${totals.fta}</td>
-                                    <td class="py-2 px-2 text-right">${totals.tov}</td>
+                                    <td class="py-2 px-3 font-sans text-[11px] uppercase tracking-wider sticky left-0 bg-slate-100 dark:bg-slate-800 z-10">Team Totals</td>
                                     <td class="py-2 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-2 px-3 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2 text-right">${totPts}</td>
+                                    <td class="py-2 px-2 text-right">${totReb}</td>
+                                    <td class="py-2 px-2 text-right">${totAst}</td>
+                                    <td class="py-2 px-2 text-right">${totStl}</td>
+                                    <td class="py-2 px-2 text-right">${totBlk}</td>
+                                    <td class="py-2 px-2 text-right">${totFgm}-${totFga}</td>
+                                    <td class="py-2 px-2 text-right">${tot3pm}-${tot3pa}</td>
+                                    <td class="py-2 px-2 text-right">${totFtm}-${totFta}</td>
+                                    <td class="py-2 px-2 text-right">${totTo}</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
                                 </tr>
-                                <tr class="bg-slate-50/80 dark:bg-slate-900/60 text-[11px]">
-                                    <td class="py-1.5 px-3 font-sans text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Shooting %</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-400">—</td>
+                                <tr class="bg-slate-50/90 dark:bg-slate-900/90 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 border-t border-slate-200 dark:border-slate-700/80">
+                                    <td class="py-1.5 px-3 font-sans text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky left-0 bg-slate-50 dark:bg-slate-900 z-10">Shooting %</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right font-extrabold text-indigo-600 dark:text-indigo-400">${fgPct}%</td>
-                                    <td class="py-1.5 px-2 text-right font-extrabold text-indigo-600 dark:text-indigo-400">${tpPct}%</td>
-                                    <td class="py-1.5 px-2 text-right font-extrabold text-indigo-600 dark:text-indigo-400">${ftPct}%</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
+                                    <td class="py-1.5 px-2 text-right">${fgPct}</td>
+                                    <td class="py-1.5 px-2 text-right">${threePct}</td>
+                                    <td class="py-1.5 px-2 text-right">${ftPct}</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-3 text-right text-slate-400">—</td>
+                                    <td class="py-1.5 px-2.5 text-right text-slate-400">—</td>
                                 </tr>
                             </tfoot>
-                            ` : ''}
                         </table>
                     </div>
+                    ${dnpHtml}
                 </div>
             `;
         }
 
-        function parseEspnSummaryData(evt, summary) {
-            const competition = evt.competitions[0];
-            const home = competition.competitors.find(c => c.homeAway === 'home');
-            const away = competition.competitors.find(c => c.homeAway === 'away');
-            const statusText = evt.status.type.shortDetail || evt.status.type.detail || 'SCHEDULED';
+        // Player Modal with Season Averages + Last 5 Games Log
+        async function openPlayerModal(playerId, teamAbbrev) {
+            const modal = document.getElementById('player-modal');
+            const bodyEl = document.getElementById('modal-player-body');
+            const nameEl = document.getElementById('modal-player-name');
+            const teamEl = document.getElementById('modal-player-team');
+            const metaEl = document.getElementById('modal-player-meta');
+            const headshotEl = document.getElementById('modal-player-headshot');
 
-            let awayPlayers = [];
-            let homePlayers = [];
+            modal.classList.remove('hidden');
+            nameEl.textContent = 'Loading player...';
+            teamEl.textContent = teamAbbrev;
+            metaEl.textContent = '';
+            headshotEl.src = `https://a.espncdn.com/i/headshots/nba/players/full/${playerId}.png`;
+            headshotEl.onerror = () => { headshotEl.src = 'https://placehold.co/96x96/1e293b/94a3b8?text=NBA'; };
 
-            if (summary && summary.boxscore && summary.boxscore.players) {
-                summary.boxscore.players.forEach(teamGroup => {
-                    const isHome = teamGroup.team.id === home.team.id;
-                    const extracted = parseEspnBoxscoreGroup(teamGroup);
-                    if (isHome) {
-                        homePlayers = extracted;
-                    } else {
-                        awayPlayers = extracted;
+            bodyEl.innerHTML = `
+                <div class="py-12 text-center">
+                    <div class="inline-block w-7 h-7 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-xs text-slate-500">Loading season stats & recent game log...</p>
+                </div>
+            `;
+
+            try {
+                const [bioRes, logRes] = await Promise.all([
+                    fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${playerId}`),
+                    fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${playerId}/gamelog`)
+                ]);
+
+                const bioData = await bioRes.json();
+                const logData = await logRes.json();
+
+                const athlete = bioData.athlete || {};
+                nameEl.textContent = athlete.displayName || 'NBA Player';
+                teamEl.textContent = normalizeTeamAbbrev(athlete.team?.abbreviation || teamAbbrev);
+
+                const jersey = athlete.jersey ? `#${athlete.jersey}` : '';
+                const pos = athlete.position?.abbreviation || '';
+                const ht = athlete.displayHeight || '';
+                const wt = athlete.displayWeight || '';
+                const age = athlete.age ? `Age ${athlete.age}` : '';
+                metaEl.textContent = [jersey, pos, ht, wt, age].filter(Boolean).join(' • ');
+
+                // Extract Season Averages
+                const statSummary = athlete.statsSummary?.statistics || [];
+                const getStatAvg = (name) => {
+                    const found = statSummary.find(s => s.name?.toLowerCase() === name.toLowerCase() || s.displayName?.toLowerCase() === name.toLowerCase());
+                    return found ? found.displayValue : '-';
+                };
+
+                const avgCards = [
+                    { label: 'GP', val: getStatAvg('gamesPlayed') },
+                    { label: 'MIN', val: getStatAvg('avgMinutes') },
+                    { label: 'PTS', val: getStatAvg('avgPoints') },
+                    { label: 'REB', val: getStatAvg('avgRebounds') },
+                    { label: 'AST', val: getStatAvg('avgAssists') },
+                    { label: 'STL', val: getStatAvg('avgSteals') },
+                    { label: 'BLK', val: getStatAvg('avgBlocks') },
+                    { label: 'FG%', val: getStatAvg('fieldGoalPct') },
+                    { label: '3P%', val: getStatAvg('threePointFieldGoalPct') },
+                    { label: 'FT%', val: getStatAvg('freeThrowPct') }
+                ];
+
+                // Extract Last 5 Games from gamelog
+                const eventsMap = logData.events || {};
+                const labels = (logData.labels || logData.names || []).map(l => l.toUpperCase());
+                const seasonTypes = logData.seasonTypes || [];
+                let recentEvents = [];
+
+                for (const st of seasonTypes) {
+                    const cats = st.categories || [];
+                    for (const cat of cats) {
+                        if (cat.events && cat.events.length > 0) {
+                            recentEvents = recentEvents.concat(cat.events);
+                        }
                     }
+                }
+
+                const last5 = recentEvents.slice(0, 5).map(evItem => {
+                    const meta = eventsMap[evItem.eventId] || {};
+                    const stats = evItem.stats || [];
+
+                    const idxMin = labels.indexOf('MIN');
+                    const idxPts = labels.indexOf('PTS');
+                    const idxReb = labels.indexOf('REB');
+                    const idxAst = labels.indexOf('AST');
+                    const idxFg = labels.indexOf('FG');
+                    const idx3pt = labels.indexOf('3PT');
+
+                    const dt = meta.gameDate ? new Date(meta.gameDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '-';
+                    const oppAbbrev = normalizeTeamAbbrev(meta.opponent?.abbreviation || '');
+                    const atVs = meta.atVs || 'vs';
+                    const resText = meta.gameResult ? `${meta.gameResult} ${meta.score || ''}` : '-';
+                    const isWin = meta.gameResult === 'W';
+
+                    return {
+                        date: dt,
+                        opp: oppAbbrev ? `${atVs} ${oppAbbrev}` : '-',
+                        result: resText,
+                        isWin,
+                        min: idxMin !== -1 ? stats[idxMin] : '-',
+                        pts: idxPts !== -1 ? stats[idxPts] : '-',
+                        reb: idxReb !== -1 ? stats[idxReb] : '-',
+                        ast: idxAst !== -1 ? stats[idxAst] : '-',
+                        fg: idxFg !== -1 ? stats[idxFg] : '-',
+                        threePt: idx3pt !== -1 ? stats[idx3pt] : '-'
+                    };
                 });
+
+                bodyEl.innerHTML = `
+                    <!-- Season Averages Grid -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Season Averages</h4>
+                            <span class="text-[11px] text-slate-400">Regular Season</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-2">
+                            ${avgCards.map(c => `
+                                <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-center">
+                                    <div class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">${c.label}</div>
+                                    <div class="text-sm sm:text-base font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">${c.val}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Recent Game Log -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Game Log</h4>
+                            <span class="text-[11px] text-slate-400">Last 5 games</span>
+                        </div>
+                        ${last5.length > 0 ? `
+                            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                                <table class="w-full text-xs font-mono text-left whitespace-nowrap">
+                                    <thead class="bg-slate-50 dark:bg-slate-950/70 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                        <tr>
+                                            <th class="py-2 px-3 font-sans">Date</th>
+                                            <th class="py-2 px-3 font-sans">Opp</th>
+                                            <th class="py-2 px-3 font-sans">Result</th>
+                                            <th class="py-2 px-2.5 text-right">MIN</th>
+                                            <th class="py-2 px-2.5 text-right font-bold text-slate-800 dark:text-slate-200">PTS</th>
+                                            <th class="py-2 px-2.5 text-right">REB</th>
+                                            <th class="py-2 px-2.5 text-right">AST</th>
+                                            <th class="py-2 px-2.5 text-right">FG</th>
+                                            <th class="py-2 px-3 text-right">3PT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                        ${last5.map(g => `
+                                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                                <td class="py-2 px-3 font-sans text-slate-500">${g.date}</td>
+                                                <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white">${g.opp}</td>
+                                                <td class="py-2 px-3 font-sans font-semibold ${g.isWin ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${g.result}</td>
+                                                <td class="py-2 px-2.5 text-right text-slate-500">${g.min}</td>
+                                                <td class="py-2 px-2.5 text-right font-bold text-slate-900 dark:text-white">${g.pts}</td>
+                                                <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.reb}</td>
+                                                <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.ast}</td>
+                                                <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${g.fg}</td>
+                                                <td class="py-2 px-3 text-right text-slate-600 dark:text-slate-400">${g.threePt}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : `
+                            <p class="text-xs text-slate-500 py-4 text-center bg-slate-50 dark:bg-slate-950/50 rounded-xl">No recent game logs available.</p>
+                        `}
+                    </div>
+                `;
+            } catch (err) {
+                console.error('Player modal error:', err);
+                bodyEl.innerHTML = `<div class="py-8 text-center text-rose-500 text-xs">Unable to load player stats right now.</div>`;
             }
-
-            const awayLinescores = (away.linescores || []).map(l => parseInt(l.value ?? l.displayValue ?? 0));
-            const homeLinescores = (home.linescores || []).map(l => parseInt(l.value ?? l.displayValue ?? 0));
-
-            return {
-                id: evt.id,
-                status: statusText.toUpperCase(),
-                awayTeam: {
-                    name: away.team.displayName,
-                    abbrev: away.team.abbreviation,
-                    score: parseInt(away.score || 0),
-                    record: away.records && away.records[0] ? away.records[0].summary : '',
-                    linescores: awayLinescores,
-                    players: awayPlayers
-                },
-                homeTeam: {
-                    name: home.team.displayName,
-                    abbrev: home.team.abbreviation,
-                    score: parseInt(home.score || 0),
-                    record: home.records && home.records[0] ? home.records[0].summary : '',
-                    linescores: homeLinescores,
-                    players: homePlayers
-                }
-            };
         }
 
-        function parseEspnScoreboardEvent(evt) {
-            const competition = evt.competitions[0];
-            const home = competition.competitors.find(c => c.homeAway === 'home');
-            const away = competition.competitors.find(c => c.homeAway === 'away');
-            const statusText = evt.status.type.shortDetail || evt.status.type.detail || 'SCHEDULED';
+        // NBA Standings Modal
+        async function openStandingsModal() {
+            const modal = document.getElementById('standings-modal');
+            const contentEl = document.getElementById('standings-modal-content');
+            modal.classList.remove('hidden');
 
-            const awayLinescores = (away.linescores || []).map(l => parseInt(l.value ?? l.displayValue ?? 0));
-            const homeLinescores = (home.linescores || []).map(l => parseInt(l.value ?? l.displayValue ?? 0));
+            contentEl.innerHTML = `
+                <div class="py-12 text-center">
+                    <div class="inline-block w-7 h-7 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-xs text-slate-500">Fetching live NBA standings...</p>
+                </div>
+            `;
 
-            return {
-                id: evt.id,
-                status: statusText.toUpperCase(),
-                awayTeam: {
-                    name: away.team.displayName,
-                    abbrev: away.team.abbreviation,
-                    score: parseInt(away.score || 0),
-                    record: away.records && away.records[0] ? away.records[0].summary : '',
-                    linescores: awayLinescores,
-                    players: []
-                },
-                homeTeam: {
-                    name: home.team.displayName,
-                    abbrev: home.team.abbreviation,
-                    score: parseInt(home.score || 0),
-                    record: home.records && home.records[0] ? home.records[0].summary : '',
-                    linescores: homeLinescores,
-                    players: []
-                }
-            };
-        }
+            try {
+                const res = await fetch('https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings');
+                const data = await res.json();
+                const conferences = data.children || [];
 
-        function parseEspnBoxscoreGroup(teamGroup) {
-            const players = [];
-            if (!teamGroup.statistics || !teamGroup.statistics[0]) return players;
+                const confHtml = conferences.map(conf => {
+                    const confName = conf.name || 'Conference';
+                    const entries = conf.standings?.entries || [];
 
-            const statLabels = teamGroup.statistics[0].names;
-            const idxMin = statLabels.indexOf('MIN');
-            const idxPts = statLabels.indexOf('PTS');
-            const idxReb = statLabels.indexOf('REB');
-            const idxAst = statLabels.indexOf('AST');
-            const idxStl = statLabels.indexOf('STL');
-            const idxBlk = statLabels.indexOf('BLK');
-            const idxFg = statLabels.indexOf('FG');
-            const idx3pt = statLabels.indexOf('3PT');
-            const idxFt = statLabels.indexOf('FT');
-            const idxTov = statLabels.indexOf('TO');
-            const idxPm = statLabels.indexOf('+/-');
-            const idxOreb = statLabels.indexOf('OREB');
-            const idxDreb = statLabels.indexOf('DREB');
-            const idxPf = statLabels.indexOf('PF');
+                    const sortedEntries = [...entries].sort((a, b) => {
+                        const getSeed = (entry) => {
+                            const s = entry.stats?.find(st => st.name === 'playoffSeed');
+                            return s ? Number(s.value) : 99;
+                        };
+                        return getSeed(a) - getSeed(b);
+                    });
 
-            teamGroup.statistics[0].athletes.forEach(ath => {
-                if (!ath.stats || ath.didNotPlay) return;
+                    const rowsHtml = sortedEntries.map((entry, idx) => {
+                        const rank = idx + 1;
+                        const team = entry.team || {};
+                        const normAbbrev = normalizeTeamAbbrev(team.abbreviation);
+                        const isSpoilerRow = state.spoilerTeam && state.spoilerTeam === normAbbrev && !state.standingsSpoilersRevealed;
 
-                const id = ath.athlete.id || '';
-                const name = ath.athlete.shortName || ath.athlete.displayName;
-                const fullName = ath.athlete.displayName || name;
-                const min = parseInt(ath.stats[idxMin] || 0);
-                const pts = parseInt(ath.stats[idxPts] || 0);
-                const reb = parseInt(ath.stats[idxReb] || 0);
-                const ast = parseInt(ath.stats[idxAst] || 0);
-                const stl = parseInt(ath.stats[idxStl] || 0);
-                const blk = parseInt(ath.stats[idxBlk] || 0);
+                        const getStat = (name) => {
+                            if (isSpoilerRow) return '••';
+                            const found = entry.stats?.find(s => s.name === name);
+                            return found ? found.displayValue : '-';
+                        };
 
-                const fgParts = (ath.stats[idxFg] || '0-0').split('-');
-                const fgm = parseInt(fgParts[0]) || 0;
-                const fga = parseInt(fgParts[1]) || 0;
+                        const wins = getStat('wins');
+                        const losses = getStat('losses');
+                        const pct = getStat('winPercent');
+                        const gb = getStat('gamesBehind');
+                        const streak = getStat('streak');
 
-                const tpParts = (ath.stats[idx3pt] || '0-0').split('-');
-                const tpm = parseInt(tpParts[0]) || 0;
-                const tpa = parseInt(tpParts[1]) || 0;
+                        const cutoffBorder = rank === 6
+                            ? 'border-b-2 border-emerald-500/70'
+                            : rank === 10
+                                ? 'border-b-2 border-amber-500/70'
+                                : 'border-b border-slate-100 dark:border-slate-800/70';
 
-                const ftParts = (ath.stats[idxFt] || '0-0').split('-');
-                const ftm = parseInt(ftParts[0]) || 0;
-                const fta = parseInt(ftParts[1]) || 0;
+                        const strkColor = isSpoilerRow
+                            ? 'text-slate-400'
+                            : String(streak).startsWith('W')
+                                ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                                : String(streak).startsWith('L')
+                                    ? 'text-rose-600 dark:text-rose-400 font-bold'
+                                    : 'text-slate-500';
 
-                const tov = parseInt(ath.stats[idxTov] || 0);
-                const plusMinus = parseInt(ath.stats[idxPm] || 0);
-                const oreb = idxOreb !== -1 ? parseInt(ath.stats[idxOreb] || 0) : Math.round(reb * 0.3);
-                const dreb = idxDreb !== -1 ? parseInt(ath.stats[idxDreb] || 0) : Math.round(reb * 0.7);
-                const pf = parseInt(ath.stats[idxPf] || 0);
+                        const isFav = state.favoriteTeam === normAbbrev;
 
-                const gmSc = calculateGameScore({ pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov });
+                        return `
+                            <tr class="${cutoffBorder} ${rank > 10 ? 'opacity-70' : ''} ${isFav ? 'bg-amber-50/70 dark:bg-amber-950/25' : ''} hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
+                                <td class="py-2 px-2.5 text-center font-bold ${isSpoilerRow ? 'blur-[4px] select-none text-slate-400' : rank <= 6 ? 'text-emerald-600 dark:text-emerald-400' : rank <= 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${isSpoilerRow ? '•' : rank}</td>
+                                <td class="py-2 px-2 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <button type="button" onclick="setFavoriteTeam('${isFav ? '' : normAbbrev}'); openStandingsModal();" title="${isFav ? 'Unpin favorite team' : 'Pin as favorite team'}" class="text-slate-400 hover:text-amber-500 transition flex-shrink-0">
+                                        <i data-lucide="star" class="w-3.5 h-3.5 ${isFav ? 'text-amber-500 fill-amber-400' : ''}"></i>
+                                    </button>
+                                    ${getTeamLogoHtml(normAbbrev, "w-4 h-4 flex-shrink-0")}
+                                    <span>${team.displayName || normAbbrev}</span>
+                                </td>
+                                <td class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${wins}</td>
+                                <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${losses}</td>
+                                <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${pct}</td>
+                                <td class="py-2 px-2 text-right text-slate-500 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${gb}</td>
+                                <td class="py-2 px-2.5 text-right ${strkColor} ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${streak}</td>
+                            </tr>
+                        `;
+                    }).join('');
 
-                players.push({
-                    id, name, fullName, min, pts, reb, ast, stl, blk, fgm, fga, tpm, tpa, ftm, fta, tov, pf, plusMinus, gmSc
-                });
-            });
+                    return `
+                        <div class="bg-slate-50/60 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                            <div class="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">${confName}</h4>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs font-mono text-left whitespace-nowrap">
+                                    <thead class="bg-slate-50 dark:bg-slate-950 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                        <tr>
+                                            <th class="py-2 px-2.5 text-center">#</th>
+                                            <th class="py-2 px-2 font-sans">Team</th>
+                                            <th class="py-2 px-2 text-right">W</th>
+                                            <th class="py-2 px-2 text-right">L</th>
+                                            <th class="py-2 px-2 text-right">PCT</th>
+                                            <th class="py-2 px-2 text-right">GB</th>
+                                            <th class="py-2 px-2.5 text-right">STRK</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
 
-            return players;
+                const spoilerBanner = (state.spoilerTeam && !state.standingsSpoilersRevealed) ? `
+                    <div class="mb-4 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3 text-xs">
+                        <span class="text-rose-800 dark:text-rose-300 font-medium flex items-center gap-1.5">
+                            <i data-lucide="eye-off" class="w-4 h-4 text-rose-500"></i>
+                            <span><strong>${state.spoilerTeam}</strong> record & seed are hidden to avoid spoilers.</span>
+                        </span>
+                        <button type="button" onclick="state.standingsSpoilersRevealed = true; openStandingsModal();" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex-shrink-0">
+                            Reveal Record
+                        </button>
+                    </div>
+                ` : '';
+
+                contentEl.innerHTML = `
+                    ${spoilerBanner}
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        ${confHtml}
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error('Standings fetch error:', err);
+                contentEl.innerHTML = `<div class="p-8 text-center text-rose-500 text-sm">Failed to load NBA Standings. Please try again.</div>`;
+            }
         }
     </script>
 </body>
