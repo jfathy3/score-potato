@@ -477,6 +477,62 @@
             return `<img src="${url}" alt="${abbrev}" class="${sizeClass} object-contain" onerror="this.style.display='none'">`;
         }
 
+        // Smooth continuous gradient fill across each full box score row based on Hollinger Game Score (GmSc)
+        function getGmScRowGradientStyle(gmSc) {
+            const score = Number(gmSc);
+            if (!Number.isFinite(score)) {
+                return { rowStyle: '', stickyStyle: '', badgeClass: 'text-slate-500 dark:text-slate-400' };
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+
+            if (score >= 10) {
+                // Clamp strong positive performances from 10 to 35+
+                const t = Math.min(1, Math.max(0, (score - 10) / 25));
+                const alpha = isDark ? (0.10 + t * 0.24).toFixed(3) : (0.10 + t * 0.26).toFixed(3);
+                const rowColor = `rgba(16, 185, 129, ${alpha})`;
+                // Match the sticky cell fill directly to the row color (over a solid base) so the seam disappears
+                const baseHex = isDark ? '#0f172a' : '#ffffff';
+                const accentHex = isDark ? '#10b981' : '#34d399';
+                const mixPct = Math.min(42, Math.round((0.12 + t * 0.28) * 100));
+                const stickyColor = `color-mix(in srgb, ${accentHex} ${mixPct}%, ${baseHex})`;
+                const badgeClass = score >= 20
+                    ? 'text-emerald-700 dark:text-emerald-300 font-extrabold'
+                    : 'text-emerald-700 dark:text-emerald-400 font-bold';
+                return {
+                    rowStyle: `background-color: ${rowColor};`,
+                    stickyStyle: `background-color: ${stickyColor};`,
+                    badgeClass
+                };
+            }
+
+            if (score <= 3) {
+                // Clamp subpar performances from 3 down to -5 or lower
+                const t = Math.min(1, Math.max(0, (3 - score) / 8));
+                const alpha = isDark ? (0.10 + t * 0.24).toFixed(3) : (0.10 + t * 0.26).toFixed(3);
+                const rowColor = `rgba(244, 63, 94, ${alpha})`;
+                const baseHex = isDark ? '#0f172a' : '#ffffff';
+                const accentHex = isDark ? '#f43f5e' : '#fb7185';
+                const mixPct = Math.min(42, Math.round((0.12 + t * 0.28) * 100));
+                const stickyColor = `color-mix(in srgb, ${accentHex} ${mixPct}%, ${baseHex})`;
+                const badgeClass = score <= 0
+                    ? 'text-rose-700 dark:text-rose-300 font-extrabold'
+                    : 'text-rose-700 dark:text-rose-400 font-bold';
+                return {
+                    rowStyle: `background-color: ${rowColor};`,
+                    stickyStyle: `background-color: ${stickyColor};`,
+                    badgeClass
+                };
+            }
+
+            // Neutral band (3 < GmSc < 10)
+            return {
+                rowStyle: '',
+                stickyStyle: '',
+                badgeClass: 'text-slate-600 dark:text-slate-300 font-semibold'
+            };
+        }
+
         // Initialization
         document.addEventListener('DOMContentLoaded', () => {
             setupTheme();
@@ -988,16 +1044,16 @@
                             </div>
                         </td>
                         <td class="py-2 px-2.5 text-right text-slate-500">${p.min}</td>
-                        <td class="py-2 px-2.5 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${p.reb}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${p.ast}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
+                        <td class="py-2 px-2.5 text-right font-bold ${p.pts >= 30 ? 'text-amber-600 dark:text-amber-400' : p.pts >= 20 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${p.pts}</td>
+                        <td class="py-2 px-2.5 text-right ${p.reb >= 10 ? 'font-bold text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300'}">${p.reb}</td>
+                        <td class="py-2 px-2.5 text-right ${p.ast >= 10 ? 'font-bold text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300'}">${p.ast}</td>
+                        <td class="py-2 px-2.5 text-right ${p.stl >= 3 ? 'font-bold text-cyan-600 dark:text-cyan-400' : 'text-slate-600 dark:text-slate-400'}">${p.stl}</td>
+                        <td class="py-2 px-2.5 text-right ${p.blk >= 3 ? 'font-bold text-cyan-600 dark:text-cyan-400' : 'text-slate-600 dark:text-slate-400'}">${p.blk}</td>
                         <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
                         <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
                         <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
-                        <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.plusMinus}</td>
+                        <td class="py-2 px-2.5 text-right ${p.to >= 5 ? 'font-bold text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}">${p.to}</td>
+                        <td class="py-2 px-2.5 text-right font-semibold ${String(p.plusMinus).startsWith('+') && p.plusMinus !== '+0' ? 'text-emerald-600 dark:text-emerald-400' : String(p.plusMinus).startsWith('-') ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}">${p.plusMinus}</td>
                         <td class="py-2 px-3 text-right ${gmScColor}">${p.gmSc.toFixed(1)}</td>
                     </tr>
                 `;
@@ -1065,15 +1121,6 @@
 
                 const awayWon = !isScheduled && !isProtected && game.awayTeam.score > game.homeTeam.score;
                 const homeWon = !isScheduled && !isProtected && game.homeTeam.score > game.awayTeam.score;
-
-                const getTopPerformer = (players) => {
-                    const active = players.filter(p => !p.didNotPlay && p.minNum > 0);
-                    if (active.length === 0) return null;
-                    return [...active].sort((a, b) => b.gmSc - a.gmSc)[0];
-                };
-
-                const awayTop = getTopPerformer(game.awayTeam.players);
-                const homeTop = getTopPerformer(game.homeTeam.players);
 
                 const gameCard = document.createElement('div');
                 gameCard.id = `game-card-${game.id}`;
@@ -1171,18 +1218,13 @@
                                 </div>
                             </div>
 
-                            <!-- Quick Top Performers Preview / Reveal Button & Expand Indicator -->
-                            <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 dark:border-slate-800/70">
+                            <!-- Quick Reveal Button & Expand Indicator -->
+                            <div class="flex items-center justify-end gap-3 ${isProtected ? 'border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 dark:border-slate-800/70' : ''}">
                                 ${isProtected ? `
                                     <button type="button" onclick="revealSpoilerGame('${game.id}', event)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
                                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                         <span>Reveal Scores</span>
                                     </button>
-                                ` : (!isScheduled && (awayTop || homeTop)) ? `
-                                    <div class="text-xs space-y-1 text-left md:text-right">
-                                        ${awayTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${awayTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${awayTop.pts}p ${awayTop.reb}r ${awayTop.ast}a</span></div>` : ''}
-                                        ${homeTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${homeTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${homeTop.pts}p ${homeTop.reb}r ${homeTop.ast}a</span></div>` : ''}
-                                    </div>
                                 ` : ''}
                                 <div class="hidden md:flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
                                     <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
@@ -1209,26 +1251,26 @@
                                     </button>
                                 </div>
                             ` : !isScheduled ? `
-                                <!-- Quarter-by-Quarter Linescore -->
-                                <div class="overflow-x-auto">
-                                    <table class="text-xs font-mono border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                                <!-- Quarter-by-Quarter Linescore (Centered) -->
+                                <div class="flex justify-center overflow-x-auto">
+                                    <table class="text-xs font-mono border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm">
                                         <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px]">
                                             <tr>
-                                                <th class="px-3 py-1.5 text-left font-sans">TEAM</th>
+                                                <th class="px-3.5 py-1.5 text-left font-sans">TEAM</th>
                                                 ${quarterHeaders}
-                                                <th class="px-3 py-1.5 text-center font-bold text-slate-900 dark:text-white">T</th>
+                                                <th class="px-3.5 py-1.5 text-center font-bold text-slate-900 dark:text-white">T</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                             <tr>
-                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.awayTeam.abbrev}</td>
+                                                <td class="px-3.5 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.awayTeam.abbrev}</td>
                                                 ${awayQuarters}
-                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.awayTeam.score}</td>
+                                                <td class="px-3.5 py-1.5 text-center font-extrabold ${awayWon ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${game.awayTeam.score}</td>
                                             </tr>
                                             <tr>
-                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.homeTeam.abbrev}</td>
+                                                <td class="px-3.5 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.homeTeam.abbrev}</td>
                                                 ${homeQuarters}
-                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.homeTeam.score}</td>
+                                                <td class="px-3.5 py-1.5 text-center font-extrabold ${homeWon ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${game.homeTeam.score}</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -1255,8 +1297,7 @@
         }
 
         function renderTeamBoxTable(team) {
-            const activePlayers = team.players.filter(p => !p.didNotPlay);
-            const dnpPlayers = team.players.filter(p => p.didNotPlay);
+            const activePlayers = [...team.players.filter(p => !p.didNotPlay)].sort((a, b) => b.gmSc - a.gmSc);
 
             // Compute Team Totals & Shooting Percentages
             let totPts = 0, totReb = 0, totAst = 0, totStl = 0, totBlk = 0, totTo = 0;
@@ -1291,34 +1332,58 @@
             const threePct = tot3pa > 0 ? ((tot3pm / tot3pa) * 100).toFixed(1) + '%' : '-';
             const ftPct = totFta > 0 ? ((totFtm / totFta) * 100).toFixed(1) + '%' : '-';
 
-            const rowsHtml = activePlayers.map(p => `
-                <tr id="player-row-${p.id}" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td class="py-2 px-3 font-sans sticky left-0 bg-white dark:bg-slate-900 z-10">
-                        <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
-                            <span>${p.shortName}</span>
-                            ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">S</span>` : ''}
-                        </button>
-                    </td>
-                    <td class="py-2 px-2 text-right text-slate-500">${p.min}</td>
-                    <td class="py-2 px-2 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.reb}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.ast}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
-                    <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.plusMinus}</td>
-                </tr>
-            `).join('');
+            const rowsHtml = activePlayers.map(p => {
+                const ptsClass = p.pts >= 30
+                    ? 'font-extrabold text-amber-600 dark:text-amber-400'
+                    : p.pts >= 20
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'font-bold text-slate-900 dark:text-white';
+                const rebClass = p.reb >= 10
+                    ? 'font-bold text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-700 dark:text-slate-300';
+                const astClass = p.ast >= 10
+                    ? 'font-bold text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-700 dark:text-slate-300';
+                const stlClass = p.stl >= 3
+                    ? 'font-bold text-cyan-600 dark:text-cyan-400'
+                    : 'text-slate-600 dark:text-slate-400';
+                const blkClass = p.blk >= 3
+                    ? 'font-bold text-cyan-600 dark:text-cyan-400'
+                    : 'text-slate-600 dark:text-slate-400';
+                const toClass = p.to >= 5
+                    ? 'font-bold text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-400';
+                const pmStr = String(p.plusMinus);
+                const pmClass = pmStr.startsWith('+') && pmStr !== '+0'
+                    ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                    : pmStr.startsWith('-')
+                        ? 'font-semibold text-rose-600 dark:text-rose-400'
+                        : 'text-slate-500';
+                const gmScStyle = getGmScRowGradientStyle(p.gmSc);
 
-            const dnpHtml = dnpPlayers.length > 0 ? `
-                <div class="px-3 py-2 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
-                    <span class="font-bold text-slate-600 dark:text-slate-400">DNP:</span>
-                    ${dnpPlayers.map(p => `${p.shortName} (${p.reason})`).join(', ')}
-                </div>
-            ` : '';
+                return `
+                    <tr id="player-row-${p.id}" style="${gmScStyle.rowStyle}" class="hover:brightness-95 dark:hover:brightness-110 transition">
+                        <td style="${gmScStyle.stickyStyle}" class="py-2 px-3 font-sans sticky left-0 ${gmScStyle.stickyStyle ? '' : 'bg-white dark:bg-slate-900'} z-10">
+                            <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
+                                <span>${p.shortName}</span>
+                                ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">S</span>` : ''}
+                            </button>
+                        </td>
+                        <td class="py-2 px-2 text-right text-slate-500">${p.min}</td>
+                        <td class="py-2 px-2 text-right ${ptsClass}">${p.pts}</td>
+                        <td class="py-2 px-2 text-right ${rebClass}">${p.reb}</td>
+                        <td class="py-2 px-2 text-right ${astClass}">${p.ast}</td>
+                        <td class="py-2 px-2 text-right ${stlClass}">${p.stl}</td>
+                        <td class="py-2 px-2 text-right ${blkClass}">${p.blk}</td>
+                        <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
+                        <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
+                        <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
+                        <td class="py-2 px-2 text-right ${toClass}">${p.to}</td>
+                        <td class="py-2 px-2.5 text-right ${pmClass}">${p.plusMinus}</td>
+                        <td class="py-2 px-2.5 text-right"><span class="${gmScStyle.badgeClass}">${p.gmSc.toFixed(1)}</span></td>
+                    </tr>
+                `;
+            }).join('');
 
             return `
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
@@ -1345,6 +1410,7 @@
                                     <th class="py-2 px-2 text-right">FT</th>
                                     <th class="py-2 px-2 text-right">TO</th>
                                     <th class="py-2 px-2.5 text-right">+/-</th>
+                                    <th class="py-2 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400">GmSc</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -1364,6 +1430,7 @@
                                     <td class="py-2 px-2 text-right">${totFtm}-${totFta}</td>
                                     <td class="py-2 px-2 text-right">${totTo}</td>
                                     <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
                                 </tr>
                                 <tr class="bg-slate-50/90 dark:bg-slate-900/90 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 border-t border-slate-200 dark:border-slate-700/80">
                                     <td class="py-1.5 px-3 font-sans text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky left-0 bg-slate-50 dark:bg-slate-900 z-10">Shooting %</td>
@@ -1378,11 +1445,11 @@
                                     <td class="py-1.5 px-2 text-right">${ftPct}</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                     <td class="py-1.5 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-1.5 px-2.5 text-right text-slate-400">—</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
-                    ${dnpHtml}
                 </div>
             `;
         }
