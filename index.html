@@ -381,6 +381,7 @@
             standingsSpoilersRevealed: false,
             isLeaderboardExpanded: false,
             leaderboardMode: 'top',
+            boxScoreSorts: {}, // key: `${gameId}-${teamAbbrev}`, value: { key, dir }
             favoriteTeam: localStorage.getItem('favoriteTeam') || '',
             spoilerTeam: localStorage.getItem('spoilerTeam') || '',
             loading: false
@@ -772,6 +773,8 @@
                                     minNum,
                                     pts,
                                     reb,
+                                    oreb,
+                                    dreb,
                                     ast,
                                     stl,
                                     blk,
@@ -779,6 +782,7 @@
                                     threePt: getVal('3PT'),
                                     ft: ftStr,
                                     to,
+                                    pf,
                                     plusMinus: getVal('+/-'),
                                     gmSc: Number(gmSc.toFixed(1))
                                 };
@@ -1066,15 +1070,6 @@
                 const awayWon = !isScheduled && !isProtected && game.awayTeam.score > game.homeTeam.score;
                 const homeWon = !isScheduled && !isProtected && game.homeTeam.score > game.awayTeam.score;
 
-                const getTopPerformer = (players) => {
-                    const active = players.filter(p => !p.didNotPlay && p.minNum > 0);
-                    if (active.length === 0) return null;
-                    return [...active].sort((a, b) => b.gmSc - a.gmSc)[0];
-                };
-
-                const awayTop = getTopPerformer(game.awayTeam.players);
-                const homeTop = getTopPerformer(game.homeTeam.players);
-
                 const gameCard = document.createElement('div');
                 gameCard.id = `game-card-${game.id}`;
                 gameCard.className = `bg-white dark:bg-slate-900 border ${
@@ -1122,7 +1117,7 @@
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <!-- Away Team -->
-                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
+                                    <div class="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             ${getTeamLogoHtml(game.awayTeam.abbrev, "w-7 h-7 flex-shrink-0")}
                                             <div class="truncate">
@@ -1146,7 +1141,7 @@
                                     </div>
 
                                     <!-- Home Team -->
-                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
+                                    <div class="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             ${getTeamLogoHtml(game.homeTeam.abbrev, "w-7 h-7 flex-shrink-0")}
                                             <div class="truncate">
@@ -1171,73 +1166,68 @@
                                 </div>
                             </div>
 
-                            <!-- Quick Top Performers Preview / Reveal Button & Expand Indicator -->
-                            <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 dark:border-slate-800/70">
+                            <!-- Reveal Button & Expand Indicator -->
+                            <div class="flex items-center justify-end gap-3">
                                 ${isProtected ? `
                                     <button type="button" onclick="revealSpoilerGame('${game.id}', event)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
                                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                         <span>Reveal Scores</span>
                                     </button>
-                                ` : (!isScheduled && (awayTop || homeTop)) ? `
-                                    <div class="text-xs space-y-1 text-left md:text-right">
-                                        ${awayTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${awayTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${awayTop.pts}p ${awayTop.reb}r ${awayTop.ast}a</span></div>` : ''}
-                                        ${homeTop ? `<div class="text-slate-600 dark:text-slate-300"><span class="font-bold text-slate-900 dark:text-white">${homeTop.shortName}</span> <span class="font-mono text-[11px] text-slate-500">${homeTop.pts}p ${homeTop.reb}r ${homeTop.ast}a</span></div>` : ''}
-                                    </div>
                                 ` : ''}
-                                <div class="hidden md:flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
-                                    <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
+                                <div class="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Expanded Box Score Section -->
+                    <!-- Expanded Detailed Box Score Section -->
                     ${isExpanded ? `
-                        <div class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-4 sm:p-6 space-y-6">
+                        <div class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 p-4 sm:p-6 space-y-6">
                             ${isProtected ? `
-                                <div class="py-10 px-4 text-center bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-2xl max-w-md mx-auto space-y-3">
-                                    <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+                                <div class="py-10 text-center space-y-3 bg-rose-50/50 dark:bg-rose-950/20 rounded-2xl border border-rose-200/70 dark:border-rose-800/50 p-6">
+                                    <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
                                         <i data-lucide="eye-off" class="w-5 h-5"></i>
                                     </div>
-                                    <div>
-                                        <h4 class="text-sm font-extrabold text-slate-900 dark:text-white">Box Score Hidden to Avoid Spoilers</h4>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">You currently have spoiler protection enabled for <span class="font-bold text-slate-700 dark:text-slate-200">${state.spoilerTeam}</span>.</p>
-                                    </div>
+                                    <h4 class="text-sm font-extrabold text-slate-900 dark:text-white">Box Score Hidden (No Spoilers: ${state.spoilerTeam})</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">Quarter scores and player stats are hidden so you can watch the game without spoilers.</p>
                                     <button type="button" onclick="revealSpoilerGame('${game.id}', event)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
                                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                         <span>Show Details & Box Score</span>
                                     </button>
                                 </div>
                             ` : !isScheduled ? `
-                                <!-- Quarter-by-Quarter Linescore -->
-                                <div class="overflow-x-auto">
-                                    <table class="text-xs font-mono border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
-                                        <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px]">
-                                            <tr>
-                                                <th class="px-3 py-1.5 text-left font-sans">TEAM</th>
-                                                ${quarterHeaders}
-                                                <th class="px-3 py-1.5 text-center font-bold text-slate-900 dark:text-white">T</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                            <tr>
-                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.awayTeam.abbrev}</td>
-                                                ${awayQuarters}
-                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.awayTeam.score}</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.homeTeam.abbrev}</td>
-                                                ${homeQuarters}
-                                                <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.homeTeam.score}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <!-- Quarter-by-Quarter Linescore Table -->
+                                ${game.awayTeam.linescores.length > 0 ? `
+                                    <div class="overflow-x-auto flex justify-center">
+                                        <table class="inline-table text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                                            <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px]">
+                                                <tr>
+                                                    <th class="px-3 py-1.5 text-left font-sans">TEAM</th>
+                                                    ${quarterHeaders}
+                                                    <th class="px-3 py-1.5 text-center font-bold text-slate-800 dark:text-slate-200">T</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                                <tr>
+                                                    <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.awayTeam.abbrev}</td>
+                                                    ${awayQuarters}
+                                                    <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.awayTeam.score}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="px-3 py-1.5 font-sans font-bold text-slate-800 dark:text-slate-200">${game.homeTeam.abbrev}</td>
+                                                    ${homeQuarters}
+                                                    <td class="px-3 py-1.5 text-center font-extrabold text-slate-900 dark:text-white">${game.homeTeam.score}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                ` : ''}
 
-                                <!-- Both Team Box Score Tables -->
-                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                                    ${renderTeamBoxTable(game.awayTeam)}
-                                    ${renderTeamBoxTable(game.homeTeam)}
+                                <!-- Both Team Box Score Tables (Full-Width Stacked) -->
+                                <div class="space-y-6">
+                                    ${renderTeamBoxTable(game.id, game.awayTeam)}
+                                    ${renderTeamBoxTable(game.id, game.homeTeam)}
                                 </div>
                             ` : `
                                 <div class="py-8 text-center text-xs text-slate-500">
@@ -1254,21 +1244,107 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function renderTeamBoxTable(team) {
-            const activePlayers = team.players.filter(p => !p.didNotPlay);
-            const dnpPlayers = team.players.filter(p => p.didNotPlay);
+        function getGmScRowAndBadgeStyle(gmSc) {
+            if (gmSc >= 25) {
+                return {
+                    rowBg: 'bg-emerald-100 dark:bg-emerald-900 hover:bg-emerald-200 dark:hover:bg-emerald-800',
+                    stickyBg: 'bg-emerald-100 dark:bg-emerald-900 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-800',
+                    badge: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold ring-1 ring-emerald-500/40'
+                };
+            }
+            if (gmSc >= 15) {
+                return {
+                    rowBg: 'bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 dark:hover:bg-emerald-900',
+                    stickyBg: 'bg-emerald-50 dark:bg-emerald-950 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-900',
+                    badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold'
+                };
+            }
+            if (gmSc < 0) {
+                return {
+                    rowBg: 'bg-rose-100 dark:bg-rose-900 hover:bg-rose-200 dark:hover:bg-rose-800',
+                    stickyBg: 'bg-rose-100 dark:bg-rose-900 group-hover:bg-rose-200 dark:group-hover:bg-rose-800',
+                    badge: 'bg-rose-500/20 text-rose-700 dark:text-rose-300 font-bold ring-1 ring-rose-500/40'
+                };
+            }
+            if (gmSc < 4) {
+                return {
+                    rowBg: 'bg-rose-50 dark:bg-rose-950 hover:bg-rose-100 dark:hover:bg-rose-900',
+                    stickyBg: 'bg-rose-50 dark:bg-rose-950 group-hover:bg-rose-100 dark:group-hover:bg-rose-900',
+                    badge: 'text-rose-600 dark:text-rose-400 font-semibold'
+                };
+            }
+            return {
+                rowBg: 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800',
+                stickyBg: 'bg-white dark:bg-slate-900 group-hover:bg-slate-100 dark:hover:bg-slate-800',
+                badge: gmSc >= 8 ? 'text-slate-700 dark:text-slate-300 font-semibold' : 'text-slate-500 dark:text-slate-400'
+            };
+        }
+
+        function sortBoxScoreColumn(gameId, teamAbbrev, sortKey) {
+            const stateKey = `${gameId}-${teamAbbrev}`;
+            const current = state.boxScoreSorts[stateKey];
+            if (current && current.key === sortKey) {
+                if (current.dir === 'desc') {
+                    state.boxScoreSorts[stateKey] = { key: sortKey, dir: 'asc' };
+                } else {
+                    delete state.boxScoreSorts[stateKey]; // 3rd click resets to default order
+                }
+            } else {
+                state.boxScoreSorts[stateKey] = { key: sortKey, dir: sortKey === 'name' ? 'asc' : 'desc' };
+            }
+            renderGames();
+        }
+
+        function parseSortMetric(player, key) {
+            switch (key) {
+                case 'name': return player.name.toLowerCase();
+                case 'min': return player.minNum || 0;
+                case 'pts': return player.pts || 0;
+                case 'reb': return player.reb || 0;
+                case 'oreb': return player.oreb || 0;
+                case 'dreb': return player.dreb || 0;
+                case 'ast': return player.ast || 0;
+                case 'stl': return player.stl || 0;
+                case 'blk': return player.blk || 0;
+                case 'fg': return player.fg.includes('-') ? Number(player.fg.split('-')[0]) || 0 : 0;
+                case 'threePt': return player.threePt.includes('-') ? Number(player.threePt.split('-')[0]) || 0 : 0;
+                case 'ft': return player.ft.includes('-') ? Number(player.ft.split('-')[0]) || 0 : 0;
+                case 'to': return player.to || 0;
+                case 'pf': return player.pf || 0;
+                case 'plusMinus': return parseInt(String(player.plusMinus).replace('+', ''), 10) || 0;
+                case 'gmSc': return player.gmSc || 0;
+                default: return 0;
+            }
+        }
+
+        function renderTeamBoxTable(gameId, team) {
+            const activePlayers = [...team.players.filter(p => !p.didNotPlay)];
+            const sortState = state.boxScoreSorts[`${gameId}-${team.abbrev}`];
+
+            if (sortState) {
+                activePlayers.sort((a, b) => {
+                    const valA = parseSortMetric(a, sortState.key);
+                    const valB = parseSortMetric(b, sortState.key);
+                    if (valA < valB) return sortState.dir === 'asc' ? -1 : 1;
+                    if (valA > valB) return sortState.dir === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
 
             // Compute Team Totals & Shooting Percentages
-            let totPts = 0, totReb = 0, totAst = 0, totStl = 0, totBlk = 0, totTo = 0;
+            let totPts = 0, totReb = 0, totOreb = 0, totDreb = 0, totAst = 0, totStl = 0, totBlk = 0, totTo = 0, totPf = 0;
             let totFgm = 0, totFga = 0, tot3pm = 0, tot3pa = 0, totFtm = 0, totFta = 0;
 
             activePlayers.forEach(p => {
                 totPts += p.pts;
                 totReb += p.reb;
+                totOreb += p.oreb || 0;
+                totDreb += p.dreb || 0;
                 totAst += p.ast;
                 totStl += p.stl;
                 totBlk += p.blk;
                 totTo += p.to;
+                totPf += p.pf || 0;
 
                 if (p.fg.includes('-')) {
                     const [m, a] = p.fg.split('-').map(Number);
@@ -1291,60 +1367,80 @@
             const threePct = tot3pa > 0 ? ((tot3pm / tot3pa) * 100).toFixed(1) + '%' : '-';
             const ftPct = totFta > 0 ? ((totFtm / totFta) * 100).toFixed(1) + '%' : '-';
 
-            const rowsHtml = activePlayers.map(p => `
-                <tr id="player-row-${p.id}" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td class="py-2 px-3 font-sans sticky left-0 bg-white dark:bg-slate-900 z-10">
-                        <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
-                            <span>${p.shortName}</span>
-                            ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">S</span>` : ''}
-                        </button>
-                    </td>
-                    <td class="py-2 px-2 text-right text-slate-500">${p.min}</td>
-                    <td class="py-2 px-2 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.reb}</td>
-                    <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${p.ast}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
-                    <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
-                    <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.plusMinus}</td>
-                </tr>
-            `).join('');
+            const renderSortableTh = (label, key, align = 'right', extraClass = '') => {
+                const isSorted = sortState && sortState.key === key;
+                const arrow = isSorted ? (sortState.dir === 'desc' ? ' ▼' : ' ▲') : '';
+                const activeText = isSorted ? 'text-indigo-600 dark:text-indigo-400 font-extrabold' : '';
+                return `<th onclick="sortBoxScoreColumn('${gameId}', '${team.abbrev}', '${key}')" title="Sort by ${label}" class="py-2.5 px-2.5 text-${align} cursor-pointer select-none hover:text-indigo-600 dark:hover:text-indigo-400 transition ${extraClass} ${activeText}">${label}${arrow}</th>`;
+            };
 
-            const dnpHtml = dnpPlayers.length > 0 ? `
-                <div class="px-3 py-2 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
-                    <span class="font-bold text-slate-600 dark:text-slate-400">DNP:</span>
-                    ${dnpPlayers.map(p => `${p.shortName} (${p.reason})`).join(', ')}
-                </div>
-            ` : '';
+            const rowsHtml = activePlayers.map(p => {
+                const gmStyle = getGmScRowAndBadgeStyle(p.gmSc);
+                const pmStr = String(p.plusMinus);
+                const pmColor = pmStr.startsWith('+') && pmStr !== '+0'
+                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                    : pmStr.startsWith('-')
+                        ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                        : 'text-slate-500 dark:text-slate-400';
+
+                return `
+                    <tr id="player-row-${p.id}" class="group ${gmStyle.rowBg} transition">
+                        <td class="py-2.5 px-3.5 font-sans sticky left-0 ${gmStyle.stickyBg} z-10 min-w-[165px] transition">
+                            <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
+                                <span>${p.name}</span>
+                                ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100/80 dark:bg-slate-800/80 text-slate-500">${p.position || 'S'}</span>` : ''}
+                            </button>
+                        </td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-500">${p.min}</td>
+                        <td class="py-2.5 px-2.5 text-right font-bold text-slate-900 dark:text-white">${p.pts}</td>
+                        <td class="py-2.5 px-2.5 text-right font-semibold text-slate-700 dark:text-slate-300">${p.reb}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-500 dark:text-slate-400">${p.oreb ?? 0}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-500 dark:text-slate-400">${p.dreb ?? 0}</td>
+                        <td class="py-2.5 px-2.5 text-right font-semibold text-slate-700 dark:text-slate-300">${p.ast}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.stl}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.blk}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.to}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-500 dark:text-slate-400">${p.pf ?? 0}</td>
+                        <td class="py-2.5 px-2.5 text-right ${pmColor}">${p.plusMinus}</td>
+                        <td class="py-2.5 px-3.5 text-right">
+                            <span class="inline-block px-2 py-0.5 rounded-md ${gmStyle.badge}">${p.gmSc.toFixed(1)}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
 
             return `
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            ${getTeamLogoHtml(team.abbrev, "w-5 h-5")}
-                            <h3 class="text-xs font-extrabold text-slate-900 dark:text-white">${team.name}</h3>
+                    <div class="px-4 py-3 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            ${getTeamLogoHtml(team.abbrev, "w-6 h-6")}
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">${team.name}</h3>
                         </div>
-                        <span class="text-[11px] font-mono text-slate-500">${team.record}</span>
+                        <span class="text-xs font-mono font-semibold text-slate-500">${team.record}</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs font-mono text-left whitespace-nowrap">
-                            <thead class="bg-slate-50 dark:bg-slate-950/60 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                            <thead class="bg-slate-50 dark:bg-slate-950/60 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                    <th class="py-2 px-3 font-sans sticky left-0 bg-slate-50 dark:bg-slate-950 z-10">Player</th>
-                                    <th class="py-2 px-2 text-right">MIN</th>
-                                    <th class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200">PTS</th>
-                                    <th class="py-2 px-2 text-right">REB</th>
-                                    <th class="py-2 px-2 text-right">AST</th>
-                                    <th class="py-2 px-2 text-right">STL</th>
-                                    <th class="py-2 px-2 text-right">BLK</th>
-                                    <th class="py-2 px-2 text-right">FG</th>
-                                    <th class="py-2 px-2 text-right">3PT</th>
-                                    <th class="py-2 px-2 text-right">FT</th>
-                                    <th class="py-2 px-2 text-right">TO</th>
-                                    <th class="py-2 px-2.5 text-right">+/-</th>
+                                    ${renderSortableTh('Player', 'name', 'left', 'px-3.5 font-sans sticky left-0 bg-slate-50 dark:bg-slate-950 z-10 min-w-[165px]')}
+                                    ${renderSortableTh('MIN', 'min')}
+                                    ${renderSortableTh('PTS', 'pts', 'right', 'font-bold text-slate-800 dark:text-slate-200')}
+                                    ${renderSortableTh('REB', 'reb')}
+                                    ${renderSortableTh('OREB', 'oreb')}
+                                    ${renderSortableTh('DREB', 'dreb')}
+                                    ${renderSortableTh('AST', 'ast')}
+                                    ${renderSortableTh('STL', 'stl')}
+                                    ${renderSortableTh('BLK', 'blk')}
+                                    ${renderSortableTh('FG', 'fg')}
+                                    ${renderSortableTh('3PT', 'threePt')}
+                                    ${renderSortableTh('FT', 'ft')}
+                                    ${renderSortableTh('TO', 'to')}
+                                    ${renderSortableTh('PF', 'pf')}
+                                    ${renderSortableTh('+/-', 'plusMinus')}
+                                    ${renderSortableTh('GmSc', 'gmSc', 'right', 'px-3.5 font-bold text-indigo-600 dark:text-indigo-400')}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -1352,37 +1448,44 @@
                             </tbody>
                             <tfoot class="bg-slate-100/90 dark:bg-slate-800/80 border-t-2 border-slate-300 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
                                 <tr>
-                                    <td class="py-2 px-3 font-sans text-[11px] uppercase tracking-wider sticky left-0 bg-slate-100 dark:bg-slate-800 z-10">Team Totals</td>
-                                    <td class="py-2 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-2 px-2 text-right">${totPts}</td>
-                                    <td class="py-2 px-2 text-right">${totReb}</td>
-                                    <td class="py-2 px-2 text-right">${totAst}</td>
-                                    <td class="py-2 px-2 text-right">${totStl}</td>
-                                    <td class="py-2 px-2 text-right">${totBlk}</td>
-                                    <td class="py-2 px-2 text-right">${totFgm}-${totFga}</td>
-                                    <td class="py-2 px-2 text-right">${tot3pm}-${tot3pa}</td>
-                                    <td class="py-2 px-2 text-right">${totFtm}-${totFta}</td>
-                                    <td class="py-2 px-2 text-right">${totTo}</td>
-                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2.5 px-3.5 font-sans text-[11px] uppercase tracking-wider sticky left-0 bg-slate-100 dark:bg-slate-800 z-10">Team Totals</td>
+                                    <td class="py-2.5 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totPts}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totReb}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totOreb}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totDreb}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totAst}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totStl}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totBlk}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totFgm}-${totFga}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${tot3pm}-${tot3pa}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totFtm}-${totFta}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totTo}</td>
+                                    <td class="py-2.5 px-2.5 text-right">${totPf}</td>
+                                    <td class="py-2.5 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2.5 px-3.5 text-right text-slate-400">—</td>
                                 </tr>
                                 <tr class="bg-slate-50/90 dark:bg-slate-900/90 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 border-t border-slate-200 dark:border-slate-700/80">
-                                    <td class="py-1.5 px-3 font-sans text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky left-0 bg-slate-50 dark:bg-slate-900 z-10">Shooting %</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2 text-right">${fgPct}</td>
-                                    <td class="py-1.5 px-2 text-right">${threePct}</td>
-                                    <td class="py-1.5 px-2 text-right">${ftPct}</td>
-                                    <td class="py-1.5 px-2 text-right text-slate-400">—</td>
-                                    <td class="py-1.5 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-3.5 font-sans text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky left-0 bg-slate-50 dark:bg-slate-900 z-10">Shooting %</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right">${fgPct}</td>
+                                    <td class="py-2 px-2.5 text-right">${threePct}</td>
+                                    <td class="py-2 px-2.5 text-right">${ftPct}</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-2.5 text-right text-slate-400">—</td>
+                                    <td class="py-2 px-3.5 text-right text-slate-400">—</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
-                    ${dnpHtml}
                 </div>
             `;
         }
