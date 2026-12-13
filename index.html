@@ -485,23 +485,19 @@
             }
 
             const isDark = document.documentElement.classList.contains('dark');
+            const baseHex = isDark ? '#0f172a' : '#ffffff';
 
             if (score >= 10) {
                 // Clamp strong positive performances from 10 to 35+
                 const t = Math.min(1, Math.max(0, (score - 10) / 25));
                 const alpha = isDark ? (0.10 + t * 0.24).toFixed(3) : (0.10 + t * 0.26).toFixed(3);
-                const rowColor = `rgba(16, 185, 129, ${alpha})`;
-                // Match the sticky cell fill directly to the row color (over a solid base) so the seam disappears
-                const baseHex = isDark ? '#0f172a' : '#ffffff';
-                const accentHex = isDark ? '#10b981' : '#34d399';
-                const mixPct = Math.min(42, Math.round((0.12 + t * 0.28) * 100));
-                const stickyColor = `color-mix(in srgb, ${accentHex} ${mixPct}%, ${baseHex})`;
+                const tintColor = `rgba(16, 185, 129, ${alpha})`;
                 const badgeClass = score >= 20
                     ? 'text-emerald-700 dark:text-emerald-300 font-extrabold'
                     : 'text-emerald-700 dark:text-emerald-400 font-bold';
                 return {
-                    rowStyle: `background-color: ${rowColor};`,
-                    stickyStyle: `background-color: ${stickyColor};`,
+                    rowStyle: `background-color: ${tintColor};`,
+                    stickyStyle: `background-color: ${baseHex}; background-image: linear-gradient(${tintColor}, ${tintColor});`,
                     badgeClass
                 };
             }
@@ -510,17 +506,13 @@
                 // Clamp subpar performances from 3 down to -5 or lower
                 const t = Math.min(1, Math.max(0, (3 - score) / 8));
                 const alpha = isDark ? (0.10 + t * 0.24).toFixed(3) : (0.10 + t * 0.26).toFixed(3);
-                const rowColor = `rgba(244, 63, 94, ${alpha})`;
-                const baseHex = isDark ? '#0f172a' : '#ffffff';
-                const accentHex = isDark ? '#f43f5e' : '#fb7185';
-                const mixPct = Math.min(42, Math.round((0.12 + t * 0.28) * 100));
-                const stickyColor = `color-mix(in srgb, ${accentHex} ${mixPct}%, ${baseHex})`;
+                const tintColor = `rgba(244, 63, 94, ${alpha})`;
                 const badgeClass = score <= 0
                     ? 'text-rose-700 dark:text-rose-300 font-extrabold'
                     : 'text-rose-700 dark:text-rose-400 font-bold';
                 return {
-                    rowStyle: `background-color: ${rowColor};`,
-                    stickyStyle: `background-color: ${stickyColor};`,
+                    rowStyle: `background-color: ${tintColor};`,
+                    stickyStyle: `background-color: ${baseHex}; background-image: linear-gradient(${tintColor}, ${tintColor});`,
                     badgeClass
                 };
             }
@@ -528,7 +520,7 @@
             // Neutral band (3 < GmSc < 10)
             return {
                 rowStyle: '',
-                stickyStyle: '',
+                stickyStyle: `background-color: ${baseHex};`,
                 badgeClass: 'text-slate-600 dark:text-slate-300 font-semibold'
             };
         }
@@ -596,14 +588,9 @@
             document.getElementById('btn-theme-toggle').addEventListener('click', () => {
                 const isDark = document.documentElement.classList.toggle('dark');
                 localStorage.setItem('theme', isDark ? 'dark' : 'light');
-            });
-
-            // Date Controls
-            const datePicker = document.getElementById('date-picker');
-            datePicker.value = state.selectedDate;
-            datePicker.addEventListener('change', (e) => {
-                if (e.target.value) {
-                    loadGamesForDate(e.target.value);
+                if (state.games.length > 0) {
+                    renderLeaderboard();
+                    renderGames();
                 }
             });
 
@@ -1363,8 +1350,8 @@
 
                 return `
                     <tr id="player-row-${p.id}" style="${gmScStyle.rowStyle}" class="hover:brightness-95 dark:hover:brightness-110 transition">
-                        <td style="${gmScStyle.stickyStyle}" class="py-2 px-3 font-sans sticky left-0 ${gmScStyle.stickyStyle ? '' : 'bg-white dark:bg-slate-900'} z-10">
-                            <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5">
+                        <td style="${gmScStyle.stickyStyle}" class="py-2 px-3 font-sans sticky left-0 z-10">
+                            <button onclick="openPlayerModal('${p.id}', '${team.abbrev}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-slate-900 dark:text-slate-100 transition flex items-center gap-1.5 w-full">
                                 <span>${p.shortName}</span>
                                 ${p.starter ? `<span class="text-[9px] font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">S</span>` : ''}
                             </button>
