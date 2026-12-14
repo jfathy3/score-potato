@@ -357,6 +357,41 @@
         </div>
     </div>
 
+    <!-- Game Score Hover Legend Tooltip -->
+    <div id="gmsc-hover-tooltip" class="hidden fixed z-[60] pointer-events-none w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3.5 text-left transition-opacity duration-100">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Formula</div>
+        <div class="font-mono text-[10px] leading-relaxed px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 mb-3">
+            PTS + 0.4 * FG - 0.7 * FGA - 0.4 * (FTA - FT) + 0.7 * ORB + 0.3 * DRB + STL + 0.7 * AST + 0.7 * BLK - 0.4 * PF - TOV
+        </div>
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1.5">Game Score Legend</div>
+        <div class="space-y-1 text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-emerald-700 dark:text-emerald-300">40+</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Historic, all-time great game</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-emerald-700 dark:text-emerald-400">30–40</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Outstanding, dominant outing</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">20–30</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Excellent, near-star performance</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">10–20</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Solid to good, roughly average starter</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-semibold text-slate-500 dark:text-slate-400">0–10</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Below average, limited impact</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-rose-600 dark:text-rose-400">Negative</span>
+                <span class="text-slate-600 dark:text-slate-300 text-right">Rough night — hurt the team</span>
+            </div>
+        </div>
+    </div>
+
     <!-- Application Script Logic -->
     <script>
         // NBA Teams List for Favorite Team Selector
@@ -419,10 +454,111 @@
             standingsSpoilersRevealed: false,
             isLeaderboardExpanded: false,
             leaderboardMode: 'top',
+            tableSorts: {
+                leaderboard: { key: null, dir: 'desc' },
+                boxScore: {},
+                gameLog: { key: null, dir: 'desc' },
+                standings: {}
+            },
             favoriteTeam: localStorage.getItem('favoriteTeam') || '',
             spoilerTeam: localStorage.getItem('spoilerTeam') || '',
             loading: false
         };
+
+        function parseSortValue(rawVal) {
+            if (rawVal === null || rawVal === undefined) return { isEmpty: true, num: 0, str: '' };
+            const text = String(rawVal).trim();
+            if (!text || text === '-' || text === '—' || text === '••' || text === '•••') {
+                return { isEmpty: true, num: 0, str: '' };
+            }
+            // Handle made-attempted strings like "8-15" by sorting by shooting percentage
+            if (/^-?\d+(?:\.\d+)?\s*-\s*-?\d+(?:\.\d+)?$/.test(text)) {
+                const [made, att] = text.split('-').map(Number);
+                if (att > 0) {
+                    return { isEmpty: false, num: made / att, str: text.toLowerCase() };
+                }
+                return { isEmpty: true, num: 0, str: text.toLowerCase() };
+            }
+            // Handle time strings like "34:18" or "12:05"
+            if (/^\d{1,3}:\d{2}$/.test(text)) {
+                const [mins, secs] = text.split(':').map(Number);
+                return { isEmpty: false, num: mins + (secs / 60), str: text.toLowerCase() };
+            }
+            // Handle streak strings like "W3" or "L2"
+            const streakMatch = text.match(/^([WL])(\d+)$/i);
+            if (streakMatch) {
+                const sign = streakMatch[1].toUpperCase() === 'W' ? 1 : -1;
+                return { isEmpty: false, num: sign * Number(streakMatch[2]), str: text.toLowerCase() };
+            }
+            // Handle numeric values (including +/-, %, GB like "2.5", or "GB")
+            if (text.toUpperCase() === 'GB') {
+                return { isEmpty: false, num: 0, str: text.toLowerCase() };
+            }
+            const cleanedNum = Number(text.replace(/[+,%]/g, ''));
+            if (Number.isFinite(cleanedNum) && /[+-]?\d/.test(text)) {
+                return { isEmpty: false, num: cleanedNum, str: text.toLowerCase() };
+            }
+            return { isEmpty: false, num: NaN, str: text.toLowerCase() };
+        }
+
+        function sortRowsByColumn(items, getValueFn, sortSpec) {
+            if (!sortSpec || !sortSpec.key || !sortSpec.dir) return [...items];
+            const dirMult = sortSpec.dir === 'asc' ? 1 : -1;
+
+            return [...items].sort((a, b) => {
+                const parsedA = parseSortValue(getValueFn(a, sortSpec.key));
+                const parsedB = parseSortValue(getValueFn(b, sortSpec.key));
+
+                if (parsedA.isEmpty && parsedB.isEmpty) return 0;
+                if (parsedA.isEmpty) return 1;
+                if (parsedB.isEmpty) return -1;
+
+                const bothNumeric = Number.isFinite(parsedA.num) && Number.isFinite(parsedB.num);
+                if (bothNumeric) {
+                    if (parsedA.num !== parsedB.num) {
+                        return (parsedA.num - parsedB.num) * dirMult;
+                    }
+                    return parsedA.str.localeCompare(parsedB.str) * dirMult;
+                }
+
+                return parsedA.str.localeCompare(parsedB.str) * dirMult;
+            });
+        }
+
+        function getSortArrowHtml(sortSpec, colKey) {
+            if (!sortSpec || sortSpec.key !== colKey) {
+                return `<span class="ml-1 opacity-35 text-[9px]">↕</span>`;
+            }
+            return sortSpec.dir === 'asc'
+                ? `<span class="ml-1 text-indigo-600 dark:text-indigo-400 text-[9px]">▲</span>`
+                : `<span class="ml-1 text-indigo-600 dark:text-indigo-400 text-[9px]">▼</span>`;
+        }
+
+        function setTableSort(scope, key, subKey = null) {
+            const defaultDirFor = (k) => (k === 'player' || k === 'team' || k === 'date' || k === 'opp' || k === 'result') ? 'asc' : 'desc';
+
+            if (scope === 'leaderboard') {
+                const cur = state.tableSorts.leaderboard;
+                const nextDir = cur.key === key ? (cur.dir === 'desc' ? 'asc' : 'desc') : defaultDirFor(key);
+                state.tableSorts.leaderboard = { key, dir: nextDir };
+                renderLeaderboard();
+            } else if (scope === 'boxScore' && subKey) {
+                const cur = state.tableSorts.boxScore[subKey] || { key: null, dir: 'desc' };
+                const nextDir = cur.key === key ? (cur.dir === 'desc' ? 'asc' : 'desc') : defaultDirFor(key);
+                state.tableSorts.boxScore[subKey] = { key, dir: nextDir };
+                renderGames();
+            } else if (scope === 'gameLog') {
+                const cur = state.tableSorts.gameLog;
+                const nextDir = cur.key === key ? (cur.dir === 'desc' ? 'asc' : 'desc') : defaultDirFor(key);
+                state.tableSorts.gameLog = { key, dir: nextDir };
+                renderGameLogTableBody();
+            } else if (scope === 'standings' && subKey) {
+                const cur = state.tableSorts.standings[subKey] || { key: null, dir: 'asc' };
+                const nextDir = cur.key === key ? (cur.dir === 'desc' ? 'asc' : 'desc') : defaultDirFor(key);
+                state.tableSorts.standings[subKey] = { key, dir: nextDir };
+                renderStandingsModalView();
+            }
+        }
 
         // Normalize team abbreviations across ESPN endpoints
         function normalizeTeamAbbrev(abbrev) {
@@ -632,6 +768,15 @@
                 }
             });
 
+            // Date Controls
+            const datePicker = document.getElementById('date-picker');
+            datePicker.value = state.selectedDate;
+            datePicker.addEventListener('change', (e) => {
+                if (e.target.value) {
+                    loadGamesForDate(e.target.value);
+                }
+            });
+
             document.getElementById('btn-prev-day').addEventListener('click', () => {
                 loadGamesForDate(shiftDateString(state.selectedDate, -1));
             });
@@ -755,8 +900,71 @@
                     playerModal.classList.add('hidden');
                     standingsModal.classList.add('hidden');
                     closeContactModal();
+                    hideGmScTooltip();
                 }
             });
+
+            setupGmScHoverTooltip();
+        }
+
+        function hideGmScTooltip() {
+            const tooltip = document.getElementById('gmsc-hover-tooltip');
+            if (tooltip) tooltip.classList.add('hidden');
+        }
+
+        function positionGmScTooltip(targetEl) {
+            const tooltip = document.getElementById('gmsc-hover-tooltip');
+            if (!tooltip || !targetEl) return;
+
+            tooltip.classList.remove('hidden');
+            const rect = targetEl.getBoundingClientRect();
+            const tipRect = tooltip.getBoundingClientRect();
+            const pad = 10;
+
+            let left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+            left = Math.max(pad, Math.min(window.innerWidth - tipRect.width - pad, left));
+
+            let top = rect.top - tipRect.height - 8;
+            if (top < pad) {
+                top = Math.min(window.innerHeight - tipRect.height - pad, rect.bottom + 8);
+            }
+
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+        }
+
+        function setupGmScHoverTooltip() {
+            let activeTarget = null;
+
+            document.addEventListener('mouseover', (e) => {
+                const target = e.target.closest('[data-gmsc-tooltip="true"]');
+                if (target) {
+                    activeTarget = target;
+                    positionGmScTooltip(target);
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!activeTarget) return;
+                if (!e.target.closest('[data-gmsc-tooltip="true"]')) {
+                    activeTarget = null;
+                    hideGmScTooltip();
+                    return;
+                }
+                positionGmScTooltip(activeTarget);
+            });
+
+            document.addEventListener('mouseout', (e) => {
+                const leftTarget = e.target.closest('[data-gmsc-tooltip="true"]');
+                if (leftTarget && !leftTarget.contains(e.relatedTarget)) {
+                    activeTarget = null;
+                    hideGmScTooltip();
+                }
+            });
+
+            window.addEventListener('scroll', () => {
+                if (activeTarget) positionGmScTooltip(activeTarget);
+            }, { passive: true });
         }
 
         function updateLeaderboardVisibility() {
@@ -1095,11 +1303,53 @@
 
             section.classList.remove('hidden');
 
+            const lbSort = state.tableSorts.leaderboard;
             let ranked = [];
             if (state.leaderboardMode === 'top') {
                 ranked = [...allActivePlayers].sort((a, b) => b.gmSc - a.gmSc).slice(0, 10);
             } else {
                 ranked = allActivePlayers.filter(p => p.minNum >= 15).sort((a, b) => a.gmSc - b.gmSc).slice(0, 10);
+            }
+
+            if (lbSort && lbSort.key) {
+                ranked = sortRowsByColumn(ranked, (p, k) => {
+                    switch (k) {
+                        case 'player': return p.shortName;
+                        case 'min': return p.min;
+                        case 'pts': return p.pts;
+                        case 'reb': return p.reb;
+                        case 'ast': return p.ast;
+                        case 'stl': return p.stl;
+                        case 'blk': return p.blk;
+                        case 'fg': return p.fg;
+                        case 'threePt': return p.threePt;
+                        case 'ft': return p.ft;
+                        case 'to': return p.to;
+                        case 'plusMinus': return p.plusMinus;
+                        case 'gmSc': return p.gmSc;
+                        default: return p.gmSc;
+                    }
+                }, lbSort);
+            }
+
+            const theadEl = document.querySelector('#leaderboard-section thead tr');
+            if (theadEl) {
+                theadEl.innerHTML = `
+                    <th class="py-2.5 px-3 text-center w-10">#</th>
+                    <th onclick="setTableSort('leaderboard', 'player')" class="py-2.5 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Player${getSortArrowHtml(lbSort, 'player')}</th>
+                    <th onclick="setTableSort('leaderboard', 'min')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">MIN${getSortArrowHtml(lbSort, 'min')}</th>
+                    <th onclick="setTableSort('leaderboard', 'pts')" class="py-2.5 px-2.5 text-right font-bold text-slate-700 dark:text-slate-200 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">PTS${getSortArrowHtml(lbSort, 'pts')}</th>
+                    <th onclick="setTableSort('leaderboard', 'reb')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">REB${getSortArrowHtml(lbSort, 'reb')}</th>
+                    <th onclick="setTableSort('leaderboard', 'ast')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">AST${getSortArrowHtml(lbSort, 'ast')}</th>
+                    <th onclick="setTableSort('leaderboard', 'stl')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">STL${getSortArrowHtml(lbSort, 'stl')}</th>
+                    <th onclick="setTableSort('leaderboard', 'blk')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">BLK${getSortArrowHtml(lbSort, 'blk')}</th>
+                    <th onclick="setTableSort('leaderboard', 'fg')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">FG${getSortArrowHtml(lbSort, 'fg')}</th>
+                    <th onclick="setTableSort('leaderboard', 'threePt')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">3PT${getSortArrowHtml(lbSort, 'threePt')}</th>
+                    <th onclick="setTableSort('leaderboard', 'ft')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">FT${getSortArrowHtml(lbSort, 'ft')}</th>
+                    <th onclick="setTableSort('leaderboard', 'to')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">TO${getSortArrowHtml(lbSort, 'to')}</th>
+                    <th onclick="setTableSort('leaderboard', 'plusMinus')" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">+/-${getSortArrowHtml(lbSort, 'plusMinus')}</th>
+                    <th data-gmsc-tooltip="true" onclick="setTableSort('leaderboard', 'gmSc')" class="py-2.5 px-3 text-right font-bold text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline select-none">GmSc${getSortArrowHtml(lbSort, 'gmSc')}</th>
+                `;
             }
 
             tbody.innerHTML = ranked.map((p, idx) => {
@@ -1135,7 +1385,7 @@
                         <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
                         <td class="py-2 px-2.5 text-right ${p.to >= 5 ? 'font-bold text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}">${p.to}</td>
                         <td class="py-2 px-2.5 text-right font-semibold ${String(p.plusMinus).startsWith('+') && p.plusMinus !== '+0' ? 'text-emerald-600 dark:text-emerald-400' : String(p.plusMinus).startsWith('-') ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}">${p.plusMinus}</td>
-                        <td class="py-2 px-3 text-right ${gmScColor}">${p.gmSc.toFixed(1)}</td>
+                        <td data-gmsc-tooltip="true" class="py-2 px-3 text-right ${gmScColor}">${p.gmSc.toFixed(1)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1359,8 +1609,8 @@
 
                                 <!-- Both Team Box Score Tables -->
                                 <div class="space-y-6">
-                                    ${renderTeamBoxTable(game.awayTeam)}
-                                    ${renderTeamBoxTable(game.homeTeam)}
+                                    ${renderTeamBoxTable(game.awayTeam, `${game.id}-away`)}
+                                    ${renderTeamBoxTable(game.homeTeam, `${game.id}-home`)}
                                 </div>
                             ` : `
                                 <div class="py-8 text-center text-xs text-slate-500">
@@ -1377,8 +1627,30 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function renderTeamBoxTable(team) {
-            const activePlayers = [...team.players.filter(p => !p.didNotPlay)].sort((a, b) => b.gmSc - a.gmSc);
+        function renderTeamBoxTable(team, tableKey = null) {
+            const resolvedTableKey = tableKey || team.abbrev;
+            const boxSort = state.tableSorts.boxScore[resolvedTableKey] || { key: null, dir: 'desc' };
+            const baseActivePlayers = [...team.players.filter(p => !p.didNotPlay)].sort((a, b) => b.gmSc - a.gmSc);
+            const activePlayers = boxSort.key
+                ? sortRowsByColumn(baseActivePlayers, (p, k) => {
+                    switch (k) {
+                        case 'player': return p.shortName;
+                        case 'min': return p.min;
+                        case 'pts': return p.pts;
+                        case 'reb': return p.reb;
+                        case 'ast': return p.ast;
+                        case 'stl': return p.stl;
+                        case 'blk': return p.blk;
+                        case 'fg': return p.fg;
+                        case 'threePt': return p.threePt;
+                        case 'ft': return p.ft;
+                        case 'to': return p.to;
+                        case 'plusMinus': return p.plusMinus;
+                        case 'gmSc': return p.gmSc;
+                        default: return p.gmSc;
+                    }
+                }, boxSort)
+                : baseActivePlayers;
 
             // Compute Team Totals & Shooting Percentages
             let totPts = 0, totReb = 0, totAst = 0, totStl = 0, totBlk = 0, totTo = 0;
@@ -1459,9 +1731,9 @@
                         <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.fg}</td>
                         <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.threePt}</td>
                         <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400">${p.ft}</td>
-                        <td class="py-2 px-2 text-right ${toClass}">${p.to}</td>
+                        <td class="py-2 px-2.5 text-right ${toClass}">${p.to}</td>
                         <td class="py-2 px-2.5 text-right ${pmClass}">${p.plusMinus}</td>
-                        <td class="py-2 px-2.5 text-right"><span class="${gmScStyle.badgeClass}">${p.gmSc.toFixed(1)}</span></td>
+                        <td data-gmsc-tooltip="true" class="py-2 px-2.5 text-right"><span class="${gmScStyle.badgeClass}">${p.gmSc.toFixed(1)}</span></td>
                     </tr>
                 `;
             }).join('');
@@ -1479,19 +1751,19 @@
                         <table class="w-full text-xs font-mono text-left whitespace-nowrap">
                             <thead class="bg-slate-50 dark:bg-slate-950/60 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                    <th class="py-2 px-3 font-sans sticky left-0 bg-slate-50 dark:bg-slate-950 z-10">Player</th>
-                                    <th class="py-2 px-2 text-right">MIN</th>
-                                    <th class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200">PTS</th>
-                                    <th class="py-2 px-2 text-right">REB</th>
-                                    <th class="py-2 px-2 text-right">AST</th>
-                                    <th class="py-2 px-2 text-right">STL</th>
-                                    <th class="py-2 px-2 text-right">BLK</th>
-                                    <th class="py-2 px-2 text-right">FG</th>
-                                    <th class="py-2 px-2 text-right">3PT</th>
-                                    <th class="py-2 px-2 text-right">FT</th>
-                                    <th class="py-2 px-2 text-right">TO</th>
-                                    <th class="py-2 px-2.5 text-right">+/-</th>
-                                    <th class="py-2 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400">GmSc</th>
+                                    <th onclick="setTableSort('boxScore', 'player', '${resolvedTableKey}')" class="py-2 px-3 font-sans sticky left-0 bg-slate-50 dark:bg-slate-950 z-10 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Player${getSortArrowHtml(boxSort, 'player')}</th>
+                                    <th onclick="setTableSort('boxScore', 'min', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">MIN${getSortArrowHtml(boxSort, 'min')}</th>
+                                    <th onclick="setTableSort('boxScore', 'pts', '${resolvedTableKey}')" class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">PTS${getSortArrowHtml(boxSort, 'pts')}</th>
+                                    <th onclick="setTableSort('boxScore', 'reb', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">REB${getSortArrowHtml(boxSort, 'reb')}</th>
+                                    <th onclick="setTableSort('boxScore', 'ast', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">AST${getSortArrowHtml(boxSort, 'ast')}</th>
+                                    <th onclick="setTableSort('boxScore', 'stl', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">STL${getSortArrowHtml(boxSort, 'stl')}</th>
+                                    <th onclick="setTableSort('boxScore', 'blk', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">BLK${getSortArrowHtml(boxSort, 'blk')}</th>
+                                    <th onclick="setTableSort('boxScore', 'fg', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">FG${getSortArrowHtml(boxSort, 'fg')}</th>
+                                    <th onclick="setTableSort('boxScore', 'threePt', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">3PT${getSortArrowHtml(boxSort, 'threePt')}</th>
+                                    <th onclick="setTableSort('boxScore', 'ft', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">FT${getSortArrowHtml(boxSort, 'ft')}</th>
+                                    <th onclick="setTableSort('boxScore', 'to', '${resolvedTableKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">TO${getSortArrowHtml(boxSort, 'to')}</th>
+                                    <th onclick="setTableSort('boxScore', 'plusMinus', '${resolvedTableKey}')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">+/-${getSortArrowHtml(boxSort, 'plusMinus')}</th>
+                                    <th data-gmsc-tooltip="true" onclick="setTableSort('boxScore', 'gmSc', '${resolvedTableKey}')" class="py-2 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline select-none">GmSc${getSortArrowHtml(boxSort, 'gmSc')}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -1536,6 +1808,60 @@
         }
 
         // Player Modal with Season Averages + Last 5 Games Log
+        let currentModalLast5Games = [];
+
+        function renderGameLogTableBody() {
+            const theadEl = document.getElementById('player-gamelog-thead');
+            const tbodyEl = document.getElementById('player-gamelog-tbody');
+            if (!theadEl || !tbodyEl) return;
+
+            const logSort = state.tableSorts.gameLog;
+            const sortedGames = logSort && logSort.key
+                ? sortRowsByColumn(currentModalLast5Games, (g, k) => {
+                    switch (k) {
+                        case 'date': return g.rawDate || g.date;
+                        case 'opp': return g.opp;
+                        case 'result': return g.result;
+                        case 'min': return g.min;
+                        case 'pts': return g.pts;
+                        case 'reb': return g.reb;
+                        case 'ast': return g.ast;
+                        case 'fg': return g.fg;
+                        case 'threePt': return g.threePt;
+                        default: return g.pts;
+                    }
+                }, logSort)
+                : currentModalLast5Games;
+
+            theadEl.innerHTML = `
+                <tr>
+                    <th onclick="setTableSort('gameLog', 'date')" class="py-2 px-3 font-sans cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Date${getSortArrowHtml(logSort, 'date')}</th>
+                    <th onclick="setTableSort('gameLog', 'opp')" class="py-2 px-3 font-sans cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Opp${getSortArrowHtml(logSort, 'opp')}</th>
+                    <th onclick="setTableSort('gameLog', 'result')" class="py-2 px-3 font-sans cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Result${getSortArrowHtml(logSort, 'result')}</th>
+                    <th onclick="setTableSort('gameLog', 'min')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">MIN${getSortArrowHtml(logSort, 'min')}</th>
+                    <th onclick="setTableSort('gameLog', 'pts')" class="py-2 px-2.5 text-right font-bold text-slate-800 dark:text-slate-200 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">PTS${getSortArrowHtml(logSort, 'pts')}</th>
+                    <th onclick="setTableSort('gameLog', 'reb')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">REB${getSortArrowHtml(logSort, 'reb')}</th>
+                    <th onclick="setTableSort('gameLog', 'ast')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">AST${getSortArrowHtml(logSort, 'ast')}</th>
+                    <th onclick="setTableSort('gameLog', 'fg')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">FG${getSortArrowHtml(logSort, 'fg')}</th>
+                    <th onclick="setTableSort('gameLog', 'threePt')" class="py-2 px-3 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">3PT${getSortArrowHtml(logSort, 'threePt')}</th>
+                </tr>
+            `;
+
+            tbodyEl.innerHTML = sortedGames.map(g => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-sans text-slate-500">${g.date}</td>
+                    <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white">${g.opp}</td>
+                    <td class="py-2 px-3 font-sans font-semibold ${g.isWin ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${g.result}</td>
+                    <td class="py-2 px-2.5 text-right text-slate-500">${g.min}</td>
+                    <td class="py-2 px-2.5 text-right font-bold text-slate-900 dark:text-white">${g.pts}</td>
+                    <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.reb}</td>
+                    <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.ast}</td>
+                    <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${g.fg}</td>
+                    <td class="py-2 px-3 text-right text-slate-600 dark:text-slate-400">${g.threePt}</td>
+                </tr>
+            `).join('');
+        }
+
         async function openPlayerModal(playerId, teamAbbrev) {
             const modal = document.getElementById('player-modal');
             const bodyEl = document.getElementById('modal-player-body');
@@ -1689,6 +2015,7 @@
                     const isWin = meta.gameResult === 'W';
 
                     return {
+                        rawDate: meta.gameDate || '',
                         date: dt,
                         opp: oppAbbrev ? `${atVs} ${oppAbbrev}` : '-',
                         result: resText,
@@ -1701,6 +2028,7 @@
                         threePt: idx3pt !== -1 ? stats[idx3pt] : '-'
                     };
                 });
+                currentModalLast5Games = last5;
 
                 bodyEl.innerHTML = `
                     <!-- Season Averages Grid -->
@@ -1728,34 +2056,8 @@
                         ${last5.length > 0 ? `
                             <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                                 <table class="w-full text-xs font-mono text-left whitespace-nowrap">
-                                    <thead class="bg-slate-50 dark:bg-slate-950/70 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                        <tr>
-                                            <th class="py-2 px-3 font-sans">Date</th>
-                                            <th class="py-2 px-3 font-sans">Opp</th>
-                                            <th class="py-2 px-3 font-sans">Result</th>
-                                            <th class="py-2 px-2.5 text-right">MIN</th>
-                                            <th class="py-2 px-2.5 text-right font-bold text-slate-800 dark:text-slate-200">PTS</th>
-                                            <th class="py-2 px-2.5 text-right">REB</th>
-                                            <th class="py-2 px-2.5 text-right">AST</th>
-                                            <th class="py-2 px-2.5 text-right">FG</th>
-                                            <th class="py-2 px-3 text-right">3PT</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                                        ${last5.map(g => `
-                                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                                <td class="py-2 px-3 font-sans text-slate-500">${g.date}</td>
-                                                <td class="py-2 px-3 font-sans font-bold text-slate-900 dark:text-white">${g.opp}</td>
-                                                <td class="py-2 px-3 font-sans font-semibold ${g.isWin ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${g.result}</td>
-                                                <td class="py-2 px-2.5 text-right text-slate-500">${g.min}</td>
-                                                <td class="py-2 px-2.5 text-right font-bold text-slate-900 dark:text-white">${g.pts}</td>
-                                                <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.reb}</td>
-                                                <td class="py-2 px-2.5 text-right text-slate-700 dark:text-slate-300">${g.ast}</td>
-                                                <td class="py-2 px-2.5 text-right text-slate-600 dark:text-slate-400">${g.fg}</td>
-                                                <td class="py-2 px-3 text-right text-slate-600 dark:text-slate-400">${g.threePt}</td>
-                                            </tr>
-                                        `).join('')}
-                                    </tbody>
+                                    <thead id="player-gamelog-thead" class="bg-slate-50 dark:bg-slate-950/70 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800"></thead>
+                                    <tbody id="player-gamelog-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
                                 </table>
                             </div>
                         ` : `
@@ -1763,6 +2065,9 @@
                         `}
                     </div>
                 `;
+                if (last5.length > 0) {
+                    renderGameLogTableBody();
+                }
             } catch (err) {
                 console.error('Player modal error:', err);
                 bodyEl.innerHTML = `<div class="py-8 text-center text-rose-500 text-xs">Unable to load player stats right now.</div>`;
@@ -1770,6 +2075,152 @@
         }
 
         // NBA Standings Modal
+        let cachedStandingsConferences = null;
+
+        function renderStandingsModalView() {
+            const contentEl = document.getElementById('standings-modal-content');
+            if (!contentEl || !cachedStandingsConferences) return;
+
+            const confHtml = cachedStandingsConferences.map((conf, confIdx) => {
+                const confName = conf.name || 'Conference';
+                const confKey = `conf-${confIdx}`;
+                const stSort = state.tableSorts.standings[confKey] || { key: null, dir: 'asc' };
+                const entries = conf.standings?.entries || [];
+
+                const baseSortedEntries = [...entries].sort((a, b) => {
+                    const getSeed = (entry) => {
+                        const s = entry.stats?.find(st => st.name === 'playoffSeed');
+                        return s ? Number(s.value) : 99;
+                    };
+                    return getSeed(a) - getSeed(b);
+                });
+
+                const getStatValue = (entry, name) => {
+                    const found = entry.stats?.find(s => s.name === name);
+                    return found ? found.displayValue : '-';
+                };
+
+                const sortedEntries = stSort && stSort.key
+                    ? sortRowsByColumn(baseSortedEntries, (entry, k) => {
+                        const team = entry.team || {};
+                        const normAbbrev = normalizeTeamAbbrev(team.abbreviation);
+                        const isSpoilerRow = state.spoilerTeam && state.spoilerTeam === normAbbrev && !state.standingsSpoilersRevealed;
+                        if (k === 'team') return team.displayName || normAbbrev;
+                        if (isSpoilerRow) return '';
+                        switch (k) {
+                            case 'seed': return getStatValue(entry, 'playoffSeed');
+                            case 'wins': return getStatValue(entry, 'wins');
+                            case 'losses': return getStatValue(entry, 'losses');
+                            case 'pct': return getStatValue(entry, 'winPercent');
+                            case 'gb': return getStatValue(entry, 'gamesBehind');
+                            case 'streak': return getStatValue(entry, 'streak');
+                            default: return getStatValue(entry, 'playoffSeed');
+                        }
+                    }, stSort)
+                    : baseSortedEntries;
+
+                const rowsHtml = sortedEntries.map((entry, idx) => {
+                    const seedStat = entry.stats?.find(s => s.name === 'playoffSeed');
+                    const rank = seedStat ? Number(seedStat.value) : (idx + 1);
+                    const team = entry.team || {};
+                    const normAbbrev = normalizeTeamAbbrev(team.abbreviation);
+                    const isSpoilerRow = state.spoilerTeam && state.spoilerTeam === normAbbrev && !state.standingsSpoilersRevealed;
+
+                    const getStat = (name) => {
+                        if (isSpoilerRow) return '••';
+                        const found = entry.stats?.find(s => s.name === name);
+                        return found ? found.displayValue : '-';
+                    };
+
+                    const wins = getStat('wins');
+                    const losses = getStat('losses');
+                    const pct = getStat('winPercent');
+                    const gb = getStat('gamesBehind');
+                    const streak = getStat('streak');
+
+                    const cutoffBorder = rank === 6
+                        ? 'border-b-2 border-emerald-500/70'
+                        : rank === 10
+                            ? 'border-b-2 border-amber-500/70'
+                            : 'border-b border-slate-100 dark:border-slate-800/70';
+
+                    const strkColor = isSpoilerRow
+                        ? 'text-slate-400'
+                        : String(streak).startsWith('W')
+                            ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                            : String(streak).startsWith('L')
+                                ? 'text-rose-600 dark:text-rose-400 font-bold'
+                                : 'text-slate-500';
+
+                    const isFav = state.favoriteTeam === normAbbrev;
+
+                    return `
+                        <tr class="${cutoffBorder} ${rank > 10 ? 'opacity-70' : ''} ${isFav ? 'bg-amber-50/70 dark:bg-amber-950/25' : ''} hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
+                            <td class="py-2 px-2.5 text-center font-bold ${isSpoilerRow ? 'blur-[4px] select-none text-slate-400' : rank <= 6 ? 'text-emerald-600 dark:text-emerald-400' : rank <= 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${isSpoilerRow ? '•' : rank}</td>
+                            <td class="py-2 px-2 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <button type="button" onclick="setFavoriteTeam('${isFav ? '' : normAbbrev}'); renderStandingsModalView();" title="${isFav ? 'Unpin favorite team' : 'Pin as favorite team'}" class="text-slate-400 hover:text-amber-500 transition flex-shrink-0">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 ${isFav ? 'text-amber-500 fill-amber-400' : ''}"></i>
+                                </button>
+                                ${getTeamLogoHtml(normAbbrev, "w-4 h-4 flex-shrink-0")}
+                                <span>${team.displayName || normAbbrev}</span>
+                            </td>
+                            <td class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${wins}</td>
+                            <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${losses}</td>
+                            <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${pct}</td>
+                            <td class="py-2 px-2 text-right text-slate-500 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${gb}</td>
+                            <td class="py-2 px-2.5 text-right ${strkColor} ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${streak}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-slate-50/60 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">${confName}</h4>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs font-mono text-left whitespace-nowrap">
+                                <thead class="bg-slate-50 dark:bg-slate-950 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                    <tr>
+                                        <th onclick="setTableSort('standings', 'seed', '${confKey}')" class="py-2 px-2.5 text-center cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">#${getSortArrowHtml(stSort, 'seed')}</th>
+                                        <th onclick="setTableSort('standings', 'team', '${confKey}')" class="py-2 px-2 font-sans cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">Team${getSortArrowHtml(stSort, 'team')}</th>
+                                        <th onclick="setTableSort('standings', 'wins', '${confKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">W${getSortArrowHtml(stSort, 'wins')}</th>
+                                        <th onclick="setTableSort('standings', 'losses', '${confKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">L${getSortArrowHtml(stSort, 'losses')}</th>
+                                        <th onclick="setTableSort('standings', 'pct', '${confKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">PCT${getSortArrowHtml(stSort, 'pct')}</th>
+                                        <th onclick="setTableSort('standings', 'gb', '${confKey}')" class="py-2 px-2 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">GB${getSortArrowHtml(stSort, 'gb')}</th>
+                                        <th onclick="setTableSort('standings', 'streak', '${confKey}')" class="py-2 px-2.5 text-right cursor-pointer hover:text-slate-900 dark:hover:text-white select-none">STRK${getSortArrowHtml(stSort, 'streak')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const spoilerBanner = (state.spoilerTeam && !state.standingsSpoilersRevealed) ? `
+                <div class="mb-4 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3 text-xs">
+                    <span class="text-rose-800 dark:text-rose-300 font-medium flex items-center gap-1.5">
+                        <i data-lucide="eye-off" class="w-4 h-4 text-rose-500"></i>
+                        <span><strong>${state.spoilerTeam}</strong> record & seed are hidden to avoid spoilers.</span>
+                    </span>
+                    <button type="button" onclick="state.standingsSpoilersRevealed = true; renderStandingsModalView();" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex-shrink-0">
+                        Reveal Record
+                    </button>
+                </div>
+            ` : '';
+
+            contentEl.innerHTML = `
+                ${spoilerBanner}
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    ${confHtml}
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+        }
+
         async function openStandingsModal() {
             const modal = document.getElementById('standings-modal');
             const contentEl = document.getElementById('standings-modal-content');
@@ -1785,119 +2236,8 @@
             try {
                 const res = await fetch('https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings');
                 const data = await res.json();
-                const conferences = data.children || [];
-
-                const confHtml = conferences.map(conf => {
-                    const confName = conf.name || 'Conference';
-                    const entries = conf.standings?.entries || [];
-
-                    const sortedEntries = [...entries].sort((a, b) => {
-                        const getSeed = (entry) => {
-                            const s = entry.stats?.find(st => st.name === 'playoffSeed');
-                            return s ? Number(s.value) : 99;
-                        };
-                        return getSeed(a) - getSeed(b);
-                    });
-
-                    const rowsHtml = sortedEntries.map((entry, idx) => {
-                        const rank = idx + 1;
-                        const team = entry.team || {};
-                        const normAbbrev = normalizeTeamAbbrev(team.abbreviation);
-                        const isSpoilerRow = state.spoilerTeam && state.spoilerTeam === normAbbrev && !state.standingsSpoilersRevealed;
-
-                        const getStat = (name) => {
-                            if (isSpoilerRow) return '••';
-                            const found = entry.stats?.find(s => s.name === name);
-                            return found ? found.displayValue : '-';
-                        };
-
-                        const wins = getStat('wins');
-                        const losses = getStat('losses');
-                        const pct = getStat('winPercent');
-                        const gb = getStat('gamesBehind');
-                        const streak = getStat('streak');
-
-                        const cutoffBorder = rank === 6
-                            ? 'border-b-2 border-emerald-500/70'
-                            : rank === 10
-                                ? 'border-b-2 border-amber-500/70'
-                                : 'border-b border-slate-100 dark:border-slate-800/70';
-
-                        const strkColor = isSpoilerRow
-                            ? 'text-slate-400'
-                            : String(streak).startsWith('W')
-                                ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                                : String(streak).startsWith('L')
-                                    ? 'text-rose-600 dark:text-rose-400 font-bold'
-                                    : 'text-slate-500';
-
-                        const isFav = state.favoriteTeam === normAbbrev;
-
-                        return `
-                            <tr class="${cutoffBorder} ${rank > 10 ? 'opacity-70' : ''} ${isFav ? 'bg-amber-50/70 dark:bg-amber-950/25' : ''} hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                                <td class="py-2 px-2.5 text-center font-bold ${isSpoilerRow ? 'blur-[4px] select-none text-slate-400' : rank <= 6 ? 'text-emerald-600 dark:text-emerald-400' : rank <= 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${isSpoilerRow ? '•' : rank}</td>
-                                <td class="py-2 px-2 font-sans font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    <button type="button" onclick="setFavoriteTeam('${isFav ? '' : normAbbrev}'); openStandingsModal();" title="${isFav ? 'Unpin favorite team' : 'Pin as favorite team'}" class="text-slate-400 hover:text-amber-500 transition flex-shrink-0">
-                                        <i data-lucide="star" class="w-3.5 h-3.5 ${isFav ? 'text-amber-500 fill-amber-400' : ''}"></i>
-                                    </button>
-                                    ${getTeamLogoHtml(normAbbrev, "w-4 h-4 flex-shrink-0")}
-                                    <span>${team.displayName || normAbbrev}</span>
-                                </td>
-                                <td class="py-2 px-2 text-right font-bold text-slate-800 dark:text-slate-200 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${wins}</td>
-                                <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${losses}</td>
-                                <td class="py-2 px-2 text-right text-slate-600 dark:text-slate-400 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${pct}</td>
-                                <td class="py-2 px-2 text-right text-slate-500 ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${gb}</td>
-                                <td class="py-2 px-2.5 text-right ${strkColor} ${isSpoilerRow ? 'blur-[4px] select-none' : ''}">${streak}</td>
-                            </tr>
-                        `;
-                    }).join('');
-
-                    return `
-                        <div class="bg-slate-50/60 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                            <div class="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">${confName}</h4>
-                            </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-xs font-mono text-left whitespace-nowrap">
-                                    <thead class="bg-slate-50 dark:bg-slate-950 text-[10px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                        <tr>
-                                            <th class="py-2 px-2.5 text-center">#</th>
-                                            <th class="py-2 px-2 font-sans">Team</th>
-                                            <th class="py-2 px-2 text-right">W</th>
-                                            <th class="py-2 px-2 text-right">L</th>
-                                            <th class="py-2 px-2 text-right">PCT</th>
-                                            <th class="py-2 px-2 text-right">GB</th>
-                                            <th class="py-2 px-2.5 text-right">STRK</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${rowsHtml}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                const spoilerBanner = (state.spoilerTeam && !state.standingsSpoilersRevealed) ? `
-                    <div class="mb-4 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3 text-xs">
-                        <span class="text-rose-800 dark:text-rose-300 font-medium flex items-center gap-1.5">
-                            <i data-lucide="eye-off" class="w-4 h-4 text-rose-500"></i>
-                            <span><strong>${state.spoilerTeam}</strong> record & seed are hidden to avoid spoilers.</span>
-                        </span>
-                        <button type="button" onclick="state.standingsSpoilersRevealed = true; openStandingsModal();" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex-shrink-0">
-                            Reveal Record
-                        </button>
-                    </div>
-                ` : '';
-
-                contentEl.innerHTML = `
-                    ${spoilerBanner}
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        ${confHtml}
-                    </div>
-                `;
-                if (window.lucide) lucide.createIcons();
+                cachedStandingsConferences = data.children || [];
+                renderStandingsModalView();
             } catch (err) {
                 console.error('Standings fetch error:', err);
                 contentEl.innerHTML = `<div class="p-8 text-center text-rose-500 text-sm">Failed to load NBA Standings. Please try again.</div>`;
